@@ -2,6 +2,8 @@
 
 mod catalog;
 mod history;
+#[cfg(test)]
+pub(crate) use history::parse as parse_history_fixture;
 mod quotes;
 
 use crate::model::{DataSource, Kline, Timeframe};

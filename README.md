@@ -32,7 +32,7 @@ write indicators and keep your workspace on your Mac.
 | Indian market data | Search exchange-qualified instruments; load historical OHLCV; follow WebSocket watchlist quotes with REST fallback |
 | Charting | 18 chart types, 80+ drawing tools, multiple charts, overlays, saved layouts, custom timeframes and bar replay |
 | Indicators | Native studies and 20 bundled Pine indicators, with a searchable catalog and live previews |
-| Pine Studio | Local editor, script library, chart previews, step debugger and profiler |
+| Pine Studio | Local editor, script library, chart previews, multi-stock Pine screening, step debugger and profiler |
 | Watchlists | Multiple lists, sections, sorting, flags, price changes, sparklines and text import/export |
 | Alerts | Price and Pine alerts, app notifications and optional webhooks |
 | Automation | Optional local MCP server with separate read/write permissions and confirmation for sensitive actions |
@@ -97,6 +97,8 @@ Pine Studio runs scripts locally and includes a debugger and profiler. Its Pine 
 runtime is an independent implementation with documented compatibility boundaries; it is not a
 promise of identical behavior for every script. Optional AI assistance sends the requested context
 to the provider you configure with your own key.
+
+Open **Pine Studio → Screener** to run an indicator across a watchlist, compare its plots and rank stocks from Kite, Groww, INDmoney or Alpaca. [Screener guide and accuracy checks](docs/pine-screener.md).
 
 ## macOS releases
 

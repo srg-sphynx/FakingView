@@ -15,7 +15,7 @@ No Rust toolchain is needed to use a downloaded `.app`.
    against the release before opening it:
 
    ```sh
-   shasum -a 256 /path/to/FakingView-v0.1.0-macos-arm64.dmg
+   shasum -a 256 /path/to/FakingView-v0.2.0-macos-arm64.dmg
    ```
 
 4. Open the DMG, drag `FakingView.app` into Applications, then eject the disk image. For ZIP
@@ -199,3 +199,7 @@ Kite, other market providers, optional AI providers, snapshot hosts and webhook 
 external services. Their requests are separate from local chart rendering and storage. Enable
 only the integrations you intend to use. The MCP server is off by default and has its own
 permissions and credentials; see [MCP documentation](mcp-implementation.md).
+
+## Screen a watchlist
+
+Open **Pine Studio → Screener**, load a watchlist, select an indicator, and choose **Run screen**. Add filters to compare indicator values or find crossovers on the latest completed candle. [Screener guide](pine-screener.md).

@@ -53,7 +53,13 @@ impl PineStudio {
     }
 
     pub(super) fn detail_ui(&mut self, ui: &mut Ui) {
-        if self.open.is_some() {
+        if self.screener.visible {
+            let editor = self
+                .open
+                .as_ref()
+                .map(|open| (open.name.as_str(), open.editor.source.as_str()));
+            self.screener.show(ui, editor, &self.preview.input_values);
+        } else if self.open.is_some() {
             self.workspace_ui(ui);
         } else if self.loaded && self.scripts.is_empty() {
             self.empty_library(ui);

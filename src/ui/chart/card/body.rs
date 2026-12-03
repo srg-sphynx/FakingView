@@ -34,28 +34,7 @@ pub(super) struct OverlayResults {
 
 /// What a script's `syminfo.*` and `chart.is_*` read for this market and chart type.
 pub(super) fn symbol_info(symbol: &str, source: DataSource, chart_type: ChartType) -> SymbolInfo {
-    SymbolInfo {
-        ticker: symbol.to_owned(),
-        ticker_id: format!("{}:{}", source.watchlist_slug(), symbol),
-        currency: if source.is_indian_market() {
-            "INR"
-        } else {
-            "USD"
-        }
-        .to_owned(),
-        kind: if source.is_indian_market() {
-            // The source includes equities, indices and derivatives; the exchange id alone
-            // cannot establish a contract's instrument type.
-            "unknown"
-        } else if source == DataSource::Alpaca {
-            "stock"
-        } else {
-            "crypto"
-        }
-        .to_owned(),
-        base_currency: None,
-        chart: chart_type.kind(),
-    }
+    SymbolInfo::for_market(symbol, source, chart_type.kind())
 }
 
 /// Bars that follow price carry no length of their own: scripts read the candles'. `None` for a
