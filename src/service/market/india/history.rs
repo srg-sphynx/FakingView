@@ -130,7 +130,7 @@ fn history_path(
     }
 }
 
-fn parse(
+pub(crate) fn parse(
     provider: IndianProvider,
     value: &Value,
     route: &str,

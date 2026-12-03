@@ -19,7 +19,7 @@ use crate::pine::runtime::value::RuntimeValue;
 use crate::pine::syntax::token::{Diagnostic, DiagnosticCategory, SourceRange};
 use frequency::AlertFrequency;
 
-const ALERT_LIMIT: usize = 200;
+pub(crate) const ALERT_LIMIT: usize = 200;
 
 /// Whether `name` is an alert function this module handles.
 pub fn handles(name: &str) -> bool {

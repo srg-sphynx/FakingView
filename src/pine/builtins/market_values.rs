@@ -48,9 +48,7 @@ pub fn read(name: &str, context: &MarketContext) -> Option<RuntimeValue> {
                 .unwrap_or(RuntimeValue::Na),
         ),
         "syminfo.timezone" => Some(RuntimeValue::String(
-            MarketSessions::for_kind(&context.symbol.kind)
-                .zone()
-                .to_owned(),
+            context.symbol.exchange_zone().to_owned(),
         )),
         "syminfo.session" => Some(RuntimeValue::String("session.regular".to_owned())),
         "syminfo.main_tickerid" => Some(RuntimeValue::String(context.symbol.ticker_id.clone())),

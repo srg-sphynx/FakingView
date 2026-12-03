@@ -1,6 +1,8 @@
 //! Read-only Indian market data from Kite Connect. Secrets stay in the platform credential store.
 
 mod candles;
+#[cfg(test)]
+pub(crate) use candles::parse_candles as parse_history_fixture;
 mod instruments;
 mod session;
 

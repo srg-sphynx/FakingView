@@ -163,6 +163,52 @@ pub struct SymbolInfo {
     pub chart: crate::model::ChartKind,
 }
 
+impl SymbolInfo {
+    pub fn exchange_zone(&self) -> &'static str {
+        let source = self
+            .ticker_id
+            .split_once(':')
+            .and_then(|(slug, _)| crate::model::DataSource::from_watchlist_slug(slug));
+        if source.is_some_and(crate::model::DataSource::is_indian_market) {
+            "Asia/Kolkata"
+        } else if self.kind == "stock" {
+            "America/New_York"
+        } else {
+            "Etc/UTC"
+        }
+    }
+
+    pub fn for_market(
+        symbol: &str,
+        source: crate::model::DataSource,
+        chart: crate::model::ChartKind,
+    ) -> Self {
+        use crate::model::DataSource;
+        SymbolInfo {
+            ticker: symbol.to_owned(),
+            ticker_id: format!("{}:{}", source.watchlist_slug(), symbol),
+            currency: if source.is_indian_market() {
+                "INR"
+            } else {
+                "USD"
+            }
+            .to_owned(),
+            kind: if source.is_indian_market() {
+                // The source includes equities, indices and derivatives; the exchange id alone
+                // cannot establish a contract's instrument type.
+                "unknown"
+            } else if source == DataSource::Alpaca {
+                "stock"
+            } else {
+                "crypto"
+            }
+            .to_owned(),
+            base_currency: None,
+            chart,
+        }
+    }
+}
+
 impl Default for SymbolInfo {
     fn default() -> Self {
         Self {

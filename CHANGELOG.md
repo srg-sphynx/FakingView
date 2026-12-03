@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-03
+
+- Run a Pine indicator across a stock watchlist in Pine Studio. Compare plots and alert conditions, filter crossovers, and rank results on closed bars.
+- Choose a historical cutoff and inspect the provider, bar time and available history for each symbol.
+- Verified INDmoney daily closes, three-session moving averages and volume for Infosys and Reliance against NSE reports. Verified five-minute closes and volume against their constituent minutes.
+
 ## 0.1.0
 
 - First stable FakingView release for Apple Silicon Macs on macOS 14 or newer.

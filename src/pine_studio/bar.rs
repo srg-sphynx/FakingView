@@ -1,7 +1,7 @@
 //! The Pine Studio's bar, on the shared flat bar (`ui::kit::bar`) so it is as tall and looks like
 //! the chart's toolbar. Left to right: the market and timeframe the script is tried on (the
 //! preview chart's own controls, which used to sit over it) and the script button, which opens
-//! the script picker. Its right end is empty: the panels and the preview chart's place are on
+//! the script picker. The right end opens the screener. Panels and the preview chart's place are on
 //! the editor's rail (`rail`).
 
 use super::PineStudio;
@@ -17,6 +17,7 @@ use eframe::egui::Ui;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum BarAction {
+    Screener,
     Timeframe(TimeframePick),
 }
 
@@ -36,6 +37,7 @@ struct BarState {
     script_name: Option<String>,
     picker_open: bool,
     chart_visible: bool,
+    screening: bool,
     market: preview::Summary,
     /// The custom timeframes pinned in the picker.
     pinned: Vec<Timeframe>,
@@ -44,7 +46,7 @@ struct BarState {
 fn items(state: &BarState) -> (Vec<BarItem>, Vec<BarItem>) {
     // The market and timeframe act on the preview chart: there has to be one on screen.
     let script_open = state.script_name.is_some();
-    let preview_shown = script_open && state.chart_visible;
+    let preview_shown = script_open && state.chart_visible && !state.screening;
 
     let mut market = BarButton::new("market", "Choose the market to test on")
         .icon(Icon::Magnifier)
@@ -80,7 +82,12 @@ fn items(state: &BarState) -> (Vec<BarItem>, Vec<BarItem>) {
     .with_menu(BarMenu::Scripts);
     scripts.keep_label = true;
     left.push(Item::Button(scripts));
-    (left, Vec::new())
+    let screener = BarButton::new("screener", "Screen multiple stocks with this indicator")
+        .icon(Icon::Filter)
+        .label("Screener")
+        .active(state.screening)
+        .on_click(BarAction::Screener);
+    (left, vec![Item::Button(screener)])
 }
 
 impl PineStudio {
@@ -89,6 +96,7 @@ impl PineStudio {
             script_name: self.open.as_ref().map(|open| open.name.clone()),
             picker_open: self.picker.is_open(),
             chart_visible: self.prefs.chart_visible,
+            screening: self.screener.visible,
             market: self.preview.summary(),
             pinned: self
                 .shared
@@ -125,6 +133,7 @@ impl PineStudio {
         );
         for action in actions {
             match action {
+                BarAction::Screener => self.toggle_screener(ui.ctx()),
                 BarAction::Timeframe(TimeframePick::Chart(timeframe)) => {
                     self.preview.select_timeframe(timeframe);
                 }
@@ -165,6 +174,7 @@ mod tests {
             script_name: script_open.then(|| "Trend Bands".to_owned()),
             picker_open: false,
             chart_visible,
+            screening: false,
             market: preview::Summary {
                 title: "BTCUSDT".to_owned(),
                 price: Some("64,210.50  +1.20%".to_owned()),
@@ -186,9 +196,12 @@ mod tests {
     }
 
     #[test]
-    fn the_right_end_of_the_bar_is_empty() {
+    fn screening_can_start_with_a_bundled_or_open_indicator() {
         for open in [true, false] {
-            assert!(items(&state(open, true)).1.is_empty());
+            let right = items(&state(open, true)).1;
+            let action = buttons(&right)[0];
+            assert_eq!(action.action, Some(BarAction::Screener));
+            assert!(action.enabled);
         }
     }
 

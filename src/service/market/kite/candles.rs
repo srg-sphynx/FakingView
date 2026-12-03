@@ -144,7 +144,7 @@ fn ist_clock(epoch_ms: i64) -> String {
     local.get(..19).unwrap_or(&local).replace('T', " ")
 }
 
-fn parse_candles(body: &str, base: Timeframe) -> Result<Vec<Kline>, ProviderError> {
+pub(crate) fn parse_candles(body: &str, base: Timeframe) -> Result<Vec<Kline>, ProviderError> {
     let data = response_data(body)?;
     let rows = data
         .get("candles")

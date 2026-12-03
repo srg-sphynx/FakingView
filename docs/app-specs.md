@@ -111,3 +111,7 @@ FAKINGVIEW_GALLERY_DIR="$PWD/assets/screenshots" \
 ```
 
 The fixture lives in [`publication_gallery.rs`](../src/pine_studio/publication_gallery.rs).
+
+## Pine Screener
+
+Pine Studio evaluates an indicator over stock watchlists from Kite, INDmoney, Groww and Alpaca. Each symbol uses its own historical candles, the selected interval, and a shared scan cutoff. [Supported outputs, filters and verification](pine-screener.md).
