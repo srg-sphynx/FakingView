@@ -114,6 +114,7 @@ impl ChartWorkspace {
                     self.watchlist_pane.toggle();
                 }
                 ToolbarAction::OpenPortfolio => actions.push(WorkspaceAction::OpenPortfolio),
+                ToolbarAction::PineScreener => self.screener.open(ctx, self.store.clone()),
                 ToolbarAction::OpenPineStudio => {
                     actions.push(WorkspaceAction::OpenPineScripts);
                 }

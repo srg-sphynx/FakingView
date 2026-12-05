@@ -36,6 +36,7 @@ impl TabContent {
 
     pub(super) fn title(&self) -> String {
         match self {
+            Self::Chart(workspace) if workspace.showing_screener() => "Pine Screener".into(),
             Self::Chart(workspace) => workspace.title(),
             Self::Portfolio(portfolio) => portfolio.title().to_owned(),
             Self::Pine(pine) => pine.title(),
@@ -44,6 +45,7 @@ impl TabContent {
 
     pub(super) fn icon(&self) -> Icon {
         match self {
+            Self::Chart(workspace) if workspace.showing_screener() => Icon::Filter,
             Self::Chart(_) => Icon::ChartLine,
             Self::Portfolio(_) => Icon::Briefcase,
             Self::Pine(_) => Icon::AngleBrackets,
@@ -253,7 +255,7 @@ impl SharedTabs {
         let content = self.content(tab)?;
         let content = content.lock().ok()?;
         let (chart, timeframe, link, linkable) = match &*content {
-            TabContent::Chart(workspace) => (
+            TabContent::Chart(workspace) if !workspace.showing_screener() => (
                 workspace.tab_chart(),
                 workspace.timeframe().label(),
                 workspace.link(),

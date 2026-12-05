@@ -114,4 +114,4 @@ The fixture lives in [`publication_gallery.rs`](../src/pine_studio/publication_g
 
 ## Pine Screener
 
-Pine Studio evaluates an indicator over stock watchlists from Kite, INDmoney, Groww and Alpaca. Each symbol uses its own historical candles, the selected interval, and a shared scan cutoff. [Supported outputs, filters and verification](pine-screener.md).
+Open **Layout → Pine Screener** or **Indicators → Pine Screener** to evaluate an indicator over stock watchlists from Kite, INDmoney, Groww and Alpaca. Each symbol uses its own historical candles, the selected interval, and a shared scan cutoff. [Supported outputs, filters and verification](pine-screener.md).

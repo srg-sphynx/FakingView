@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+- Open Pine Screener directly from a chart layout or the Indicators sidebar. Select a saved or bundled indicator, edit its inputs, and set plot or alert filters before scanning.
+- Scan a ten-stock NSE example on INDmoney for closes outside the preceding 20-bar price range.
+
 ## 0.2.0 — 2026-12-03
 
 - Run a Pine indicator across a stock watchlist in Pine Studio. Compare plots and alert conditions, filter crossovers, and rank results on closed bars.

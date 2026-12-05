@@ -1,6 +1,8 @@
 //! The active editor indicator evaluated over a watchlist or exchange-qualified symbols.
 
 mod results;
+mod workspace;
+pub(crate) use workspace::WorkspaceScreen;
 #[cfg(test)]
 mod tests;
 
@@ -21,6 +23,8 @@ pub(super) struct Screener {
     lists_job: Option<Pending<Result<Lists, String>>>,
     lists: Lists,
     symbols: String,
+    list_name: Option<String>,
+    edit_symbols: bool,
     timeframe: String,
     depth: usize,
     through: String,
@@ -41,6 +45,8 @@ impl Default for Screener {
             lists_job: None,
             lists: Vec::new(),
             symbols: String::new(),
+            list_name: None,
+            edit_symbols: false,
             timeframe: "1D".into(),
             depth: 500,
             through: String::new(),
@@ -64,7 +70,13 @@ impl PineStudio {
             screen.cancel();
             return;
         }
-        let store = self.shared.clone();
+        screen.load_watchlists(ctx, self.shared.clone());
+    }
+}
+
+impl Screener {
+    fn load_watchlists(&mut self, ctx: &egui::Context, store: crate::store::SharedStore) {
+        let screen = self;
         screen.list_error = None;
         screen.lists.clear();
         screen.lists_job = Some(work_queue::start(Some(ctx), move || {
@@ -128,11 +140,76 @@ impl Screener {
                 self.source = source.to_owned();
                 self.inputs.clone_from(values);
             }
-            self.controls(ui, source, values);
+            self.controls(ui, source, values, true, true);
         });
     }
 
-    fn controls(&mut self, ui: &mut Ui, source: &str, inputs: &InputValues) {
+    fn source_picker(&mut self, ui: &mut Ui, studio: bool) {
+        let mut changed = false;
+        let busy = self.preparing.is_some() || self.scan.as_ref().is_some_and(Scan::busy);
+        ui.add_enabled_ui(!busy, |ui| {
+            ui.horizontal(|ui| {
+                ui.strong("Symbols");
+                let mut names: Vec<_> = self.lists.iter().map(|(n, _)| n.clone()).collect();
+                if !studio {
+                    names.push("10 NSE stocks · INDmoney".into());
+                }
+                let hint = self.list_name.as_deref().unwrap_or("Load watchlist");
+                if let Some(i) =
+                    kit::menu_picker_hinted(ui, 205., &names, usize::MAX, !names.is_empty(), hint)
+                {
+                    self.symbols = self.lists.get(i).map_or_else(
+                        || screener::NSE_EXAMPLE.to_owned(),
+                        |(_, symbols)| symbols.clone(),
+                    );
+                    self.list_name = Some(names[i].clone());
+                    changed = true;
+                }
+                if !studio && kit::push_button(ui, None, "Edit symbols", true).clicked() {
+                    self.edit_symbols = !self.edit_symbols;
+                }
+                if self.lists_job.is_some() {
+                    ui.add(kit::loading::LoadingIndicator::new().size(14.));
+                }
+            });
+            if let Some(err) = &self.list_error {
+                ui.colored_label(theme::DOWN, err);
+            }
+            if studio || self.edit_symbols {
+                egui::ScrollArea::vertical()
+                    .id_salt("screen-symbols")
+                    .max_height(84.)
+                    .show(ui, |ui| {
+                        if ui
+                        .add(
+                            egui::TextEdit::multiline(&mut self.symbols)
+                                .desired_rows(2)
+                                .desired_width(f32::INFINITY)
+                                .hint_text(
+                                    "NSE:INFY, GROWW:NSE:RELIANCE, INDMONEY:BSE:INFY, NASDAQ:AAPL",
+                                ),
+                        )
+                        .changed()
+                    {
+                        self.list_name = None;
+                        changed = true;
+                    }
+                    });
+            }
+        });
+        if changed {
+            self.reset_results();
+        }
+    }
+
+    fn controls(
+        &mut self,
+        ui: &mut Ui,
+        source: &str,
+        inputs: &InputValues,
+        studio: bool,
+        ready: bool,
+    ) {
         if let Some(result) = self
             .lists_job
             .as_mut()
@@ -160,45 +237,12 @@ impl Screener {
         }
         let busy = self.preparing.is_some() || self.scan.as_ref().is_some_and(Scan::busy);
         ui.add_space(8.);
+        if studio {
+            self.source_picker(ui, true);
+        }
         let mut changed = false;
         ui.add_enabled_ui(!busy, |ui| {
-            ui.horizontal(|ui| {
-                ui.strong("Symbols");
-                let names: Vec<_> = self.lists.iter().map(|(n, _)| n.clone()).collect();
-                if let Some(i) = kit::menu_picker_hinted(
-                    ui,
-                    170.,
-                    &names,
-                    usize::MAX,
-                    !names.is_empty(),
-                    "Load watchlist",
-                ) {
-                    self.symbols.clone_from(&self.lists[i].1);
-                    changed = true;
-                }
-                if self.lists_job.is_some() {
-                    ui.add(kit::loading::LoadingIndicator::new().size(14.));
-                }
-            });
-            if let Some(err) = &self.list_error {
-                ui.colored_label(theme::DOWN, err);
-            }
-            egui::ScrollArea::vertical()
-                .id_salt("screen-symbols")
-                .max_height(84.)
-                .show(ui, |ui| {
-                    changed |= ui
-                        .add(
-                            egui::TextEdit::multiline(&mut self.symbols)
-                                .desired_rows(2)
-                                .desired_width(f32::INFINITY)
-                                .hint_text(
-                                    "NSE:INFY, GROWW:NSE:RELIANCE, INDMONEY:BSE:INFY, NASDAQ:AAPL",
-                                ),
-                        )
-                        .changed();
-                });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("Interval");
                 changed |= ui
                     .add(egui::TextEdit::singleline(&mut self.timeframe).desired_width(54.))
@@ -230,7 +274,14 @@ impl Screener {
                     self.cancel();
                 }
                 ui.add(kit::loading::LoadingIndicator::new().size(16.));
-            } else if kit::push_button(ui, Some(Icon::Filter), "Run screen", true).clicked() {
+            } else if kit::push_button(
+                ui,
+                Some(Icon::Filter),
+                if studio { "Run screen" } else { "Scan" },
+                ready,
+            )
+            .clicked()
+            {
                 self.start(ui.ctx(), source, inputs);
             }
             if let Some(scan) = &self.scan {
@@ -258,7 +309,7 @@ impl Screener {
         }
         if let Some(scan) = &self.scan {
             ui.separator();
-            self.results.show(ui, scan);
+            self.results.show(ui, scan, studio);
         }
     }
 
