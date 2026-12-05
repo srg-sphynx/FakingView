@@ -1,6 +1,12 @@
 # Pine Screener
 
-Open **Pine Studio → Screener**. Select MACD, ATR, Stochastic or Donchian Channels for a quick scan. To use your own indicator, open it in the Studio script picker and select the editor entry in the screener. It runs the current editor text and the overrides from the Studio Inputs drawer. The four bundled choices use their defaults.
+In a chart workspace open the **layout name → Pine Screener** menu (a new layout is called **Unnamed**), or open **Indicators → Pine Screener**. The screener takes over the chart area, with the layout’s watchlist beside it when visible. **Back to charts** returns to the layout.
+
+The workspace starts with ten NSE stocks on INDmoney and the **Range breakout** indicator on five-minute bars. Connect **Settings → INDmoney** and click **Scan**. For each stock, the latest completed close is compared with the highest high and lowest low of the preceding 20 completed bars. A close above the high gives Direction +1, below the low gives −1, and equality gives 0. Both breakout directions pass the initial **Breakout above 0** filter. Remove that filter to see all ten stocks, including non-matches. A fresh connection after market close returns the latest available completed session.
+
+Select a saved watchlist or edit the symbols. The indicator selector includes bundled studies such as Ichimoku Cloud and your locally saved Pine indicators. Open **Indicator inputs** to edit the selected study, add filters on its plots and alert conditions, and click **Scan**. Editing inputs or the source requires a new scan. Adjusting output filters updates the existing rows immediately.
+
+For work on an unsaved script, open **Pine Studio → Screener**. Select MACD, ATR, Stochastic or Donchian Channels for a quick scan. To use your own indicator, open it in the Studio script picker and select the editor entry in the screener. It runs the current editor text and the overrides from the Studio Inputs drawer. The four bundled choices use their defaults.
 
 Load a saved watchlist or enter symbols, one per line or on one comma-separated line. For example, this scans Infosys on Kite, Reliance on Groww, TCS on INDmoney and Apple on Alpaca:
 

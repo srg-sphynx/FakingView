@@ -19,7 +19,7 @@ mod open_script;
 mod preview;
 pub mod profiler;
 mod rail;
-mod screener;
+pub(crate) mod screener;
 mod sheets;
 pub mod theme_preview;
 mod workspace;

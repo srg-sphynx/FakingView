@@ -40,6 +40,13 @@ impl Rule {
 }
 
 impl View {
+    pub(super) fn require_positive(&mut self, column: usize) {
+        self.rules = vec![Rule {
+            column,
+            ..Default::default()
+        }];
+    }
+
     fn passes(&self, row: &Observation) -> Option<bool> {
         // Missing inputs cannot prove a match. A known false rule rules out the row.
         let mut outcome = Some(true);
@@ -53,14 +60,7 @@ impl View {
         outcome
     }
 
-    pub(super) fn show(&mut self, ui: &mut Ui, scan: &Scan) {
-        let columns: Vec<String> = scan
-            .indicator
-            .columns
-            .iter()
-            .enumerate()
-            .map(|(i, c)| format!("{}. {}", i + 1, c.title))
-            .collect();
+    pub(super) fn filters(&mut self, ui: &mut Ui, columns: &[String]) {
         let comparisons = COMPARISONS.map(str::to_owned);
         let targets: Vec<_> = std::iter::once("Number".to_owned())
             .chain(columns.iter().cloned())
@@ -72,9 +72,9 @@ impl View {
             .show(ui, |ui| {
                 for (i, rule) in self.rules.iter_mut().enumerate() {
                     ui.push_id(i, |ui| {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             ui.label(if i == 0 { "Where" } else { "And" });
-                            if let Some(c) = kit::menu_picker(ui, 170., &columns, rule.column, true)
+                            if let Some(c) = kit::menu_picker(ui, 170., columns, rule.column, true)
                             {
                                 rule.column = c;
                             }
@@ -105,6 +105,22 @@ impl View {
         if let Some(i) = remove {
             self.rules.remove(i);
         }
+        if kit::push_button(ui, None, "Add filter", true).clicked() {
+            self.rules.push(Rule::default());
+        }
+    }
+
+    pub(super) fn show(&mut self, ui: &mut Ui, scan: &Scan, studio: bool) {
+        let columns: Vec<String> = scan
+            .indicator
+            .columns
+            .iter()
+            .enumerate()
+            .map(|(i, c)| format!("{}. {}", i + 1, c.title))
+            .collect();
+        if studio {
+            self.filters(ui, &columns);
+        }
         let mut rows: Vec<_> = scan
             .rows
             .iter()
@@ -117,9 +133,6 @@ impl View {
             .filter(|(_, r)| r.as_ref().is_ok_and(|o| self.passes(o).is_none()))
             .count();
         ui.horizontal_wrapped(|ui| {
-            if kit::push_button(ui, None, "Add filter", true).clicked() {
-                self.rules.push(Rule::default());
-            }
             let label = if self.rules.is_empty() {
                 "rows"
             } else {
@@ -130,6 +143,9 @@ impl View {
                 rows.len()
             ));
         });
+        if !scan.busy() && rows.is_empty() && errors + incomplete < scan.rows.len() {
+            ui.strong("No symbols match your filters");
+        }
         if errors > 0 || incomplete > 0 {
             ui.collapsing("Review unavailable results", |ui| {
                 egui::ScrollArea::vertical().max_height(96.).show(ui, |ui| {
@@ -243,6 +259,41 @@ impl View {
                     });
             });
     }
+}
+
+/// Show the watchlist before the first provider response, without inventing indicator values.
+pub(super) fn preview(ui: &mut Ui, markets: &[crate::model::InstrumentId], columns: &[String]) {
+    egui::ScrollArea::horizontal()
+        .id_salt("screen-preview")
+        .show(ui, |ui| {
+            TableBuilder::new(ui)
+                .striped(true)
+                .column(Column::initial(212.).at_least(95.).clip(true))
+                .columns(Column::initial(120.).clip(true), columns.len())
+                .header(26., |mut row| {
+                    row.col(|ui| {
+                        ui.strong("Market");
+                    });
+                    for title in columns {
+                        row.col(|ui| {
+                            ui.strong(title);
+                        });
+                    }
+                })
+                .body(|body| {
+                    body.rows(23., markets.len(), |mut row| {
+                        let market = &markets[row.index()];
+                        row.col(|ui| {
+                            ui.label(market.key());
+                        });
+                        for _ in columns {
+                            row.col(|ui| {
+                                ui.weak("—");
+                            });
+                        }
+                    })
+                });
+        });
 }
 
 fn value(row: &Row, column: usize) -> Option<f64> {
