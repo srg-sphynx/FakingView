@@ -155,9 +155,14 @@ impl Screener {
                     names.push("10 NSE stocks · INDmoney".into());
                 }
                 let hint = self.list_name.as_deref().unwrap_or("Load watchlist");
-                if let Some(i) =
-                    kit::menu_picker_hinted(ui, 205., &names, usize::MAX, !names.is_empty(), hint)
-                {
+                if let Some(i) = kit::menu_picker_hinted(
+                    ui,
+                    205.,
+                    &names,
+                    names.iter().position(|n| n == hint).unwrap_or(usize::MAX),
+                    !names.is_empty(),
+                    hint,
+                ) {
                     self.symbols = self.lists.get(i).map_or_else(
                         || screener::NSE_EXAMPLE.to_owned(),
                         |(_, symbols)| symbols.clone(),
@@ -167,6 +172,14 @@ impl Screener {
                 }
                 if !studio && kit::push_button(ui, None, "Edit symbols", true).clicked() {
                     self.edit_symbols = !self.edit_symbols;
+                }
+                if !studio
+                    && !self.symbols.is_empty()
+                    && kit::push_button(ui, None, "Clear stocks", true).clicked()
+                {
+                    self.symbols.clear();
+                    self.list_name = Some("Custom stocks".into());
+                    changed = true;
                 }
                 if self.lists_job.is_some() {
                     ui.add(kit::loading::LoadingIndicator::new().size(14.));

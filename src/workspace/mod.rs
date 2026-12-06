@@ -71,6 +71,7 @@ pub use pine::PineRunView;
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkspaceAction {
     OpenPortfolio,
+    OpenScreener,
     /// Open the Pine Studio tab.
     OpenPineScripts,
     /// Open the Pine Studio on the source of a Pine logs message.
@@ -453,8 +454,8 @@ impl ChartWorkspace {
         self.timeframe
     }
 
-    pub(crate) fn showing_screener(&self) -> bool {
-        self.screener.visible()
+    pub(crate) fn enter_screener(&mut self, ctx: &egui::Context) {
+        self.screener.open(ctx, self.store.clone());
     }
 
     pub fn title(&self) -> String {
@@ -599,14 +600,28 @@ impl ChartWorkspace {
 
         if self.screener.visible() {
             self.show_watchlist_panel(ui, &ctx);
-            egui::CentralPanel::default()
+            let search = egui::CentralPanel::default()
                 .frame(
                     egui::Frame::new()
                         .fill(ui::theme::background())
                         .inner_margin(14),
                 )
-                .show(ui, |ui| self.screener.show(ui));
+                .show(ui, |ui| self.screener.show(ui))
+                .inner;
+            if search
+                || (!self.symbol_picker.is_open()
+                    && ui.input_mut(|input| crate::ui::shortcut::SYMBOL_SEARCH.consume(input)))
+            {
+                self.symbol_picker.open_for_screener();
+            }
             let mut actions = self.show_symbol_picker(&ctx);
+            if let Some(id) = self.screener.chart_request() {
+                actions.push(WorkspaceAction::OpenWatchlistInNewTab(
+                    crate::model::watchlist::WatchlistInstrument::from_market(
+                        id.source, &id.symbol, &id.symbol,
+                    ),
+                ));
+            }
             if let Some(item) = self.watchlist_pane.take_new_tab_request() {
                 actions.push(WorkspaceAction::OpenWatchlistInNewTab(item));
             }
@@ -719,7 +734,7 @@ impl ChartWorkspace {
                     }
                 }
                 Some(indicator_picker::Output::PineScreener) => {
-                    self.screener.open(&ctx, self.store.clone())
+                    actions.push(WorkspaceAction::OpenScreener)
                 }
                 Some(indicator_picker::Output::OpenPineStudio) => {
                     actions.push(WorkspaceAction::OpenPineScripts);

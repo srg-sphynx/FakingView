@@ -98,7 +98,7 @@ runtime is an independent implementation with documented compatibility boundarie
 promise of identical behavior for every script. Optional AI assistance sends the requested context
 to the provider you configure with your own key.
 
-Open **Indicators → Pine Screener** to run an indicator across a watchlist, compare its plots and rank stocks from Kite, Groww, INDmoney or Alpaca. [Screener guide and accuracy checks](docs/pine-screener.md).
+Click **Screener** in the top tab bar to run an indicator across a watchlist, compare its plots and rank stocks from Kite, Groww, INDmoney or Alpaca. [Screener guide and accuracy checks](docs/pine-screener.md).
 
 ## macOS releases
 

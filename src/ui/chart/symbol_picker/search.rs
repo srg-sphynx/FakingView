@@ -106,6 +106,7 @@ impl Scope {
             .into_iter()
             .filter(|tab| match mode {
                 PickMode::Compare => !matches!(tab, Self::Predictions | Self::Dashboards),
+                PickMode::Screener => *tab == Self::Stocks,
                 PickMode::Watchlist => *tab != Self::Watchlists,
                 PickMode::Chart | PickMode::Add => true,
             })

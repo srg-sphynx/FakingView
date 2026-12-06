@@ -1,6 +1,8 @@
 # Pine Screener
 
-In a chart workspace open the **layout name → Pine Screener** menu (a new layout is called **Unnamed**), or open **Indicators → Pine Screener**. The screener takes over the chart area, with the layout’s watchlist beside it when visible. **Back to charts** returns to the layout.
+Click **Screener** in the top tab bar from any chart, Portfolio, or Pine Studio window. This opens a dedicated tab and keeps the original tab available. On Mac you can also use **View → Screener**.
+
+Choose **Search by company or ticker** or press **⌘K** (**Ctrl+K** on Windows/Linux) inside the screener. Start typing a company name or symbol, choose a provider if needed, and click a suggestion or press **Return** to add it. Continue adding stocks in the same search, then press **Escape** to return to the scan. **Clear stocks** starts a new selection. Click a market in the scan results to open its chart in a separate tab.
 
 The workspace starts with ten NSE stocks on INDmoney and the **Range breakout** indicator on five-minute bars. Connect **Settings → INDmoney** and click **Scan**. For each stock, the latest completed close is compared with the highest high and lowest low of the preceding 20 completed bars. A close above the high gives Direction +1, below the low gives −1, and equality gives 0. Both breakout directions pass the initial **Breakout above 0** filter. Remove that filter to see all ten stocks, including non-matches. A fresh connection after market close returns the latest available completed session.
 

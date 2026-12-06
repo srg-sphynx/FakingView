@@ -96,3 +96,17 @@ fn old_chart_tab_shape_and_portfolio_tab_both_decode() {
         })
     );
 }
+
+#[test]
+fn screener_tab_restores_with_its_original_identity() {
+    let row = serde_json::json!({"id":13,"kind":"screener"});
+    let tab: PersistedTab = serde_json::from_value(row.clone()).unwrap();
+    assert_eq!(
+        tab,
+        PersistedTab::Special(PersistedSpecialTab {
+            id: 13,
+            kind: PersistedSpecialTabKind::Screener
+        })
+    );
+    assert_eq!(serde_json::to_value(tab).unwrap(), row);
+}

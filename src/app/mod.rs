@@ -70,6 +70,7 @@ enum AppAction {
         proceed: bool,
     },
     OpenPortfolio,
+    OpenScreener,
     OpenPine,
     /// Open the Pine Studio on the source of a Pine logs message.
     OpenPineSource(crate::model::pine::logs_view::SourceTarget),
@@ -328,6 +329,7 @@ impl FakingViewApp {
         } else {
             let mut has_portfolio = false;
             let mut has_pine = false;
+            let mut has_screener = false;
             let tabs = saved_tabs
                 .into_iter()
                 .filter_map(|saved| match saved {
@@ -360,6 +362,22 @@ impl FakingViewApp {
                             store.clone(),
                             editor_themes.clone(),
                         )))))
+                    }
+                    PersistedTab::Special(PersistedSpecialTab {
+                        id,
+                        kind: PersistedSpecialTabKind::Screener,
+                    }) if !has_screener => {
+                        has_screener = true;
+                        let mut workspace = ChartWorkspace::empty(
+                            id,
+                            Timeframe::DAY_1,
+                            watchlist.clone(),
+                            quote_book.clone(),
+                            quote_coordinator.clone(),
+                            store.clone(),
+                        );
+                        workspace.enter_screener(&creation.egui_ctx);
+                        Some(TabSlot::new(TabContent::Screener(Box::new(workspace))))
                     }
                     PersistedTab::Special(_) | PersistedTab::Unknown(_) => None,
                 })

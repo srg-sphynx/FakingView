@@ -64,6 +64,7 @@ impl Default for Placement {
 pub enum TabRequest {
     /// The `+`: a new empty tab in this window.
     New(WindowId),
+    OpenScreener(WindowId),
     /// Close one tab (a Pine Studio with edits asks first).
     Close(TabId),
     /// The OS close button: close every tab of the window.
@@ -349,6 +350,7 @@ impl TabWindowHost {
                         .requests
                         .extend(right.into_iter().map(TabRequest::Close));
                 }
+                TabBarEvent::OpenScreener => state.requests.push(TabRequest::OpenScreener(window)),
                 TabBarEvent::New => state.requests.push(TabRequest::New(window)),
                 TabBarEvent::OpenSettings => state.requests.push(TabRequest::OpenSettings),
                 TabBarEvent::MoveToNewWindow(tab) => {
@@ -842,6 +844,7 @@ mod tests {
                 TabBarEvent::Select(3),
                 TabBarEvent::Close(2),
                 TabBarEvent::New,
+                TabBarEvent::OpenScreener,
                 TabBarEvent::OpenSettings,
             ],
         );
@@ -853,6 +856,7 @@ mod tests {
             vec![
                 TabRequest::Close(2),
                 TabRequest::New(window),
+                TabRequest::OpenScreener(window),
                 TabRequest::OpenSettings
             ]
         );

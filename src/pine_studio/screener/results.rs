@@ -6,6 +6,7 @@ use std::cmp::Ordering;
 
 #[derive(Default)]
 pub(super) struct View {
+    pub(super) open_chart: Option<crate::model::InstrumentId>,
     rules: Vec<Rule>,
     sort: Option<(usize, bool)>,
 }
@@ -226,7 +227,15 @@ impl View {
                                 return;
                             };
                             row.col(|ui| {
-                                ui.label(id.key()).on_hover_text(id.key());
+                                if studio {
+                                    ui.label(id.key()).on_hover_text(id.key());
+                                } else if ui
+                                    .add(egui::Button::new(id.key()).frame(false))
+                                    .on_hover_text("Open stock in a chart tab")
+                                    .clicked()
+                                {
+                                    self.open_chart = Some(id.clone());
+                                }
                             });
                             row.col(|ui| {
                                 ui.label(

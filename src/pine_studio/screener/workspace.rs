@@ -54,17 +54,41 @@ impl WorkspaceScreen {
         self.screen.load_watchlists(ctx, store);
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            ui.heading("Pine Screener");
-            if kit::push_button(ui, None, "Back to charts", true).clicked() {
-                self.screen.visible = false;
-                self.screen.cancel();
-            }
-        });
-        if !self.visible() {
+    pub(crate) fn markets(&self) -> Vec<crate::model::InstrumentId> {
+        super::screener::markets(&self.screen.symbols).unwrap_or_default()
+    }
+
+    pub(crate) fn chart_request(&mut self) -> Option<crate::model::InstrumentId> {
+        self.screen.results.open_chart.take()
+    }
+
+    pub(crate) fn add_stock(&mut self, id: crate::model::InstrumentId) {
+        if self.markets().iter().any(|item| item.key() == id.key()) {
             return;
         }
+        if !self.screen.symbols.trim().is_empty() {
+            self.screen.symbols.push('\n');
+        }
+        self.screen
+            .symbols
+            .push_str(&format!("{}:{}", id.source.watchlist_slug(), id.symbol));
+        self.screen.list_name = Some("Custom stocks".into());
+        self.screen.reset_results();
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui) -> bool {
+        let mut search = false;
+        ui.horizontal(|ui| {
+            ui.heading("Pine Screener");
+            search = kit::push_button(
+                ui,
+                Some(crate::ui::icons::Icon::Magnifier),
+                "Search by company or ticker",
+                true,
+            )
+            .on_hover_text("Search by company name or ticker (⌘K / Ctrl+K)")
+            .clicked();
+        });
         ui.separator();
         self.screen.source_picker(ui, false);
         let saved = script_catalog::scripts(ui.ctx());
@@ -153,6 +177,7 @@ impl WorkspaceScreen {
             ui.separator();
             results::preview(ui, &self.preview_symbols, &schema.columns);
         }
+        search
     }
 }
 
@@ -162,13 +187,28 @@ mod tests {
     use crate::ui::render_tests::Screen;
 
     #[test]
+    fn picked_stocks_keep_the_market_and_provider_and_run_once() {
+        use crate::model::{DataSource, InstrumentId};
+        let mut page = WorkspaceScreen::default();
+        page.screen.symbols.clear();
+        let stock = InstrumentId::new(DataSource::IndMoney, "NSE:INFY");
+        page.add_stock(stock.clone());
+        page.add_stock(stock.clone());
+        let kite = InstrumentId::new(DataSource::Kite, "NSE:INFY");
+        page.add_stock(kite.clone());
+        assert_eq!(page.markets(), [stock, kite]);
+    }
+
+    #[test]
     fn workspace_loads_breakout_inputs_and_filters_without_an_editor() {
         let mut page = WorkspaceScreen::default();
         page.screen.visible = true;
         let mut renderer = Screen::new(egui::vec2(960., 620.));
         let start = std::time::Instant::now();
         loop {
-            let frame = renderer.run(vec![], |ui| page.show(ui));
+            let frame = renderer.run(vec![], |ui| {
+                page.show(ui);
+            });
             if let Some(schema) = &page.schema {
                 let schema = schema.as_ref().unwrap();
                 assert_eq!(schema.columns[4], "Breakout");

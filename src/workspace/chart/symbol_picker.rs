@@ -86,7 +86,12 @@ impl ChartWorkspace {
         let can_overlay = self
             .focused_market_chart()
             .is_some_and(|chart| self.can_compare(chart.id));
-        let in_list = self.picker_list_instruments();
+        let screening = self.symbol_picker.mode() == symbol_picker::PickMode::Screener;
+        let in_list = if screening {
+            self.screener.markets()
+        } else {
+            self.picker_list_instruments()
+        };
         let output = self.symbol_picker.show(
             ctx,
             &Env {
@@ -107,6 +112,9 @@ impl ChartWorkspace {
             Some(Output::AddCard(card)) => {
                 self.add_card(card);
             }
+            Some(Output::Watchlist(result)) if screening => self
+                .screener
+                .add_stock(InstrumentId::new(result.source, &result.full_symbol)),
             Some(Output::Watchlist(result)) => self.add_pick_to_watchlist(&result),
             Some(Output::WatchlistCard(card)) => {
                 let scope = self

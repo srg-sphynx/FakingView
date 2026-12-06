@@ -11,6 +11,7 @@ pub enum NativeCommand {
     OpenPineStudio,
     /// View ▸ Portfolio.
     OpenPortfolio,
+    OpenScreener,
     /// Help ▸ FakingView Documentation.
     OpenDocs,
     /// Help ▸ FakingView on GitHub.
@@ -175,6 +176,10 @@ mod platform {
 
     extern "C-unwind" fn open_pine_studio(_d: &AnyObject, _s: Sel, _sender: Option<&AnyObject>) {
         push(NativeCommand::OpenPineStudio);
+    }
+
+    extern "C-unwind" fn open_screener(_d: &AnyObject, _s: Sel, _sender: Option<&AnyObject>) {
+        push(NativeCommand::OpenScreener);
     }
 
     extern "C-unwind" fn open_portfolio(_d: &AnyObject, _s: Sel, _sender: Option<&AnyObject>) {
@@ -436,6 +441,7 @@ mod platform {
         install_action(delegate_class, sel!(newScript:), new_script);
         install_action(delegate_class, sel!(openSettings:), open_settings);
         install_action(delegate_class, sel!(openPineStudio:), open_pine_studio);
+        install_action(delegate_class, sel!(openScreener:), open_screener);
         install_action(delegate_class, sel!(openPortfolio:), open_portfolio);
         install_action(delegate_class, sel!(openDocs:), open_docs);
         install_action(delegate_class, sel!(openGitHub:), open_github);
@@ -630,6 +636,7 @@ mod platform {
         let view_item = NSMenuItem::new(mtm);
         let view_menu = NSMenu::initWithTitle(mtm.alloc(), ns_string!("View"));
         for (title, selector) in [
+            (ns_string!("Screener"), sel!(openScreener:)),
             (ns_string!("Pine Studio"), sel!(openPineStudio:)),
             (ns_string!("Portfolio"), sel!(openPortfolio:)),
         ] {
