@@ -91,6 +91,7 @@ pub enum ToolbarAction {
     ToggleWatchlist,
     OpenPortfolio,
     OpenPineStudio,
+    PineScreener,
     /// Open the indicator picker for the focused chart.
     OpenIndicators,
     /// Open the focused chart's settings sheet.
@@ -355,6 +356,7 @@ fn layout_popup(
     // at its end, which the two em spaces stand in for when measuring.
     let save_hint = shortcut::SAVE.label();
     let mut rows: Vec<(&str, Option<&str>)> = vec![
+        ("Pine Screener", None),
         ("Save layout", Some(&save_hint)),
         ("Autosave", None),
         ("Make a copy", None),
@@ -367,6 +369,11 @@ fn layout_popup(
             .map(|(_, name)| (name.as_str(), Some("\u{2003}\u{2003}"))),
     );
     kit::fitted_menu_rows(ui, response, egui::RectAlign::BOTTOM_END, &rows, |ui| {
+        if kit::menu_item(ui, Icon::Filter, "Pine Screener", true, false) {
+            actions.push(ToolbarAction::PineScreener);
+            ui.close();
+        }
+        kit::menu_separator(ui);
         if kit::menu_item_with_shortcut(
             ui,
             Icon::Download,

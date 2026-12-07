@@ -5,6 +5,9 @@ mod batch;
 #[cfg(test)]
 mod tests;
 
+pub const BREAKOUT: &str = include_str!("range-breakout.pine");
+pub const NSE_EXAMPLE: &str = "INDMONEY:NSE:RELIANCE, INDMONEY:NSE:TCS, INDMONEY:NSE:HDFCBANK, INDMONEY:NSE:ICICIBANK, INDMONEY:NSE:INFY, INDMONEY:NSE:SBIN, INDMONEY:NSE:BHARTIARTL, INDMONEY:NSE:LT, INDMONEY:NSE:ITC, INDMONEY:NSE:AXISBANK";
+
 pub use batch::{Scan, markets};
 
 use crate::model::{ChartKind, InstrumentId, Kline, Timeframe};
@@ -109,6 +112,10 @@ impl Indicator {
             columns,
             needs_session_calendar,
         })
+    }
+
+    pub fn input_schema(&self) -> &crate::pine::compiler::program::InputSchema {
+        &self.program.input_schema
     }
 
     fn evaluate(

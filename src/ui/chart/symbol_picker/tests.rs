@@ -38,6 +38,11 @@ fn stub_search(source: DataSource, query: &str) -> Result<Vec<SearchResult>, Pro
             "BTC",
         )]),
         (Binance, "btcusdt") => Ok(vec![pair(Binance, "BTCUSDT", "BTC", "USDT")]),
+        (DataSource::IndMoney, "infosys") => Ok(vec![SearchResult::new(
+            DataSource::IndMoney,
+            "NSE:INFY — Infosys Limited",
+            "NSE:INFY",
+        )]),
         (Alpaca, "aapl") => Ok(vec![SearchResult::new(Alpaca, "AAPL — Apple Inc.", "AAPL")]),
         (Binance, "eth") => Ok(vec![
             pair(Binance, "ETHUSDT", "ETH", "USDT"),
@@ -1675,4 +1680,25 @@ fn gallery_of_the_symbol_picker() {
             rig.screen.save(&format!("{name}-{suffix}"), output);
         }
     }
+}
+
+#[test]
+fn screener_uses_global_stock_search_and_collects_multiple_picks() {
+    let mut rig = Rig::new(1100., "");
+    rig.picker.open_for_screener();
+    assert_eq!(Scope::tabs(rig.picker.mode()), [Scope::Stocks]);
+    rig.frame(Vec::new());
+    rig.type_text("infosys");
+    assert!(
+        rig.names().iter().any(|s| s.contains("Infosys")),
+        "query {:?}, rows {:?}",
+        rig.picker.query.clone(),
+        rig.names()
+    );
+    let output = rig.frame(vec![press(Key::Enter, Modifiers::NONE)]);
+    assert!(
+        matches!(&output,Some(Output::Watchlist(stock)) if stock.source == DataSource::IndMoney && stock.full_symbol == "NSE:INFY"),
+        "{output:?}"
+    );
+    assert!(rig.picker.is_open());
 }

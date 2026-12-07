@@ -200,6 +200,11 @@ impl ChartWorkspace {
             let mut store = lock(&self.watchlist);
             for action in actions {
                 match action {
+                    WatchlistAction::Open(item) | WatchlistAction::AddChart(item)
+                        if self.screener.visible() =>
+                    {
+                        self.watchlist_pane.open_in_new_tab = Some(item);
+                    }
                     WatchlistAction::Open(item) => opens.push((true, item)),
                     WatchlistAction::AddChart(item) => opens.push((false, item)),
                     WatchlistAction::OpenInNewTab(item) => {

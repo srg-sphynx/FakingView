@@ -71,6 +71,7 @@ pub use pine::PineRunView;
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkspaceAction {
     OpenPortfolio,
+    OpenScreener,
     /// Open the Pine Studio tab.
     OpenPineScripts,
     /// Open the Pine Studio on the source of a Pine logs message.
@@ -162,6 +163,7 @@ pub struct ChartWorkspace {
     focused: Option<u64>,
     next_id: u64,
     indicator_picker: IndicatorPicker,
+    screener: crate::pine_studio::screener::WorkspaceScreen,
     symbol_picker: SymbolPicker,
     /// How portfolio cards reach the app's portfolios; set by the window that draws this tab.
     card_env: Option<PortfolioCardEnv>,
@@ -299,6 +301,7 @@ impl ChartWorkspace {
             sync_hub: SyncHub::default(),
             focused: None,
             next_id: 1,
+            screener: Default::default(),
             indicator_picker: IndicatorPicker::new(Some(store.clone())),
             symbol_picker: SymbolPicker::new(store.clone()),
             card_env: None,
@@ -451,6 +454,10 @@ impl ChartWorkspace {
         self.timeframe
     }
 
+    pub(crate) fn enter_screener(&mut self, ctx: &egui::Context) {
+        self.screener.open(ctx, self.store.clone());
+    }
+
     pub fn title(&self) -> String {
         let Some(chart) = self
             .resolved_focused_id()
@@ -582,13 +589,44 @@ impl ChartWorkspace {
             self.configure_paper_cards(&host);
         }
         self.configure_broker_cards();
-        self.handle_keyboard(ui);
-        self.handle_clipboard(ui);
+        if !self.screener.visible() {
+            self.handle_keyboard(ui);
+            self.handle_clipboard(ui);
+        }
         self.tick_content(&ctx);
         self.tick_replay();
 
         ctx.request_repaint_after(Duration::from_millis(250));
 
+        if self.screener.visible() {
+            self.show_watchlist_panel(ui, &ctx);
+            let search = egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::new()
+                        .fill(ui::theme::background())
+                        .inner_margin(14),
+                )
+                .show(ui, |ui| self.screener.show(ui))
+                .inner;
+            if search
+                || (!self.symbol_picker.is_open()
+                    && ui.input_mut(|input| crate::ui::shortcut::SYMBOL_SEARCH.consume(input)))
+            {
+                self.symbol_picker.open_for_screener();
+            }
+            let mut actions = self.show_symbol_picker(&ctx);
+            if let Some(id) = self.screener.chart_request() {
+                actions.push(WorkspaceAction::OpenWatchlistInNewTab(
+                    crate::model::watchlist::WatchlistInstrument::from_market(
+                        id.source, &id.symbol, &id.symbol,
+                    ),
+                ));
+            }
+            if let Some(item) = self.watchlist_pane.take_new_tab_request() {
+                actions.push(WorkspaceAction::OpenWatchlistInNewTab(item));
+            }
+            return actions;
+        }
         let mut actions = egui::Panel::top("workspace_toolbar")
             .exact_size(ui::kit::bar::HEIGHT)
             .frame(egui::Frame::new().fill(ui::theme::chrome()))
@@ -694,6 +732,9 @@ impl ChartWorkspace {
                     if let Some(chart_id) = self.resolved_focused_id() {
                         self.apply_indicator_action(chart_id, &action);
                     }
+                }
+                Some(indicator_picker::Output::PineScreener) => {
+                    actions.push(WorkspaceAction::OpenScreener)
                 }
                 Some(indicator_picker::Output::OpenPineStudio) => {
                     actions.push(WorkspaceAction::OpenPineScripts);

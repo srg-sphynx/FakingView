@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 
 pub(super) enum TabContent {
     Chart(Box<ChartWorkspace>),
+    Screener(Box<ChartWorkspace>),
     Portfolio(Box<PortfolioTab>),
     Pine(Box<PineStudio>),
 }
@@ -28,7 +29,7 @@ pub(super) enum TabContent {
 impl TabContent {
     pub(super) fn id(&self) -> u64 {
         match self {
-            Self::Chart(workspace) => workspace.id(),
+            Self::Chart(workspace) | Self::Screener(workspace) => workspace.id(),
             Self::Portfolio(portfolio) => portfolio.id(),
             Self::Pine(pine) => pine.id(),
         }
@@ -36,6 +37,7 @@ impl TabContent {
 
     pub(super) fn title(&self) -> String {
         match self {
+            Self::Screener(_) => "Pine Screener".into(),
             Self::Chart(workspace) => workspace.title(),
             Self::Portfolio(portfolio) => portfolio.title().to_owned(),
             Self::Pine(pine) => pine.title(),
@@ -44,6 +46,7 @@ impl TabContent {
 
     pub(super) fn icon(&self) -> Icon {
         match self {
+            Self::Screener(_) => Icon::Filter,
             Self::Chart(_) => Icon::ChartLine,
             Self::Portfolio(_) => Icon::Briefcase,
             Self::Pine(_) => Icon::AngleBrackets,
@@ -87,7 +90,7 @@ pub(super) fn show_tab(
         return;
     };
     match &mut *content {
-        TabContent::Chart(workspace) => {
+        TabContent::Chart(workspace) | TabContent::Screener(workspace) => {
             if let Ok(host) = env.alert_host.lock() {
                 workspace.set_unseen_alerts(host.unseen().count());
                 workspace.set_price_alerts(&host.snapshot().alerts);
@@ -107,6 +110,7 @@ pub(super) fn show_tab(
                 && let Ok(mut pending) = env.app_actions.lock()
             {
                 pending.extend(actions.into_iter().map(|action| match action {
+                    WorkspaceAction::OpenScreener => AppAction::OpenScreener,
                     WorkspaceAction::OpenPortfolio => AppAction::OpenPortfolio,
                     WorkspaceAction::OpenPineScripts => AppAction::OpenPine,
                     WorkspaceAction::OpenPineSource(target) => AppAction::OpenPineSource(target),
@@ -624,6 +628,30 @@ impl FakingViewApp {
             ),
         )));
         self.tabs.register(slot, None);
+    }
+
+    pub(super) fn open_screener(&mut self, ctx: &egui::Context, window: Option<WindowId>) {
+        if let Some(id) = self
+            .tabs
+            .find(|content| matches!(content, TabContent::Screener(_)))
+        {
+            self.tabs.show(ctx, id);
+            return;
+        }
+        let id = self.tabs.allocate_id();
+        let mut workspace = ChartWorkspace::empty(
+            id,
+            Timeframe::DAY_1,
+            self.watchlist.clone(),
+            self.quote_book.clone(),
+            self.quote_coordinator.clone(),
+            self.store.clone(),
+        );
+        workspace.enter_screener(ctx);
+        self.tabs.register(
+            TabSlot::new(TabContent::Screener(Box::new(workspace))),
+            window,
+        );
     }
 
     pub(super) fn open_portfolio(&mut self, ctx: &egui::Context) {

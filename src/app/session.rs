@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 #[serde(rename_all = "snake_case")]
 pub(super) enum PersistedSpecialTabKind {
     Portfolio,
+    Screener,
     Pine,
 }
 
@@ -176,6 +177,10 @@ fn persisted_session(tabs: &TabState) -> Result<PersistedSession, String> {
             let content = tab.content.lock().map_err(|error| error.to_string())?;
             Ok(match &*content {
                 TabContent::Chart(workspace) => PersistedTab::Chart(workspace.persisted()),
+                TabContent::Screener(workspace) => PersistedTab::Special(PersistedSpecialTab {
+                    id: workspace.id(),
+                    kind: PersistedSpecialTabKind::Screener,
+                }),
                 TabContent::Portfolio(portfolio) => PersistedTab::Special(PersistedSpecialTab {
                     id: portfolio.id(),
                     kind: PersistedSpecialTabKind::Portfolio,

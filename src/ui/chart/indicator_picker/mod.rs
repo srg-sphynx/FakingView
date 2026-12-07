@@ -103,9 +103,13 @@ pub fn action_for(entry: &CatalogEntry, availability: Availability) -> Option<Ac
 #[derive(Clone, Debug, PartialEq)]
 pub enum Output {
     /// Apply to the focused chart; `keep_open` leaves the picker up for the next one.
-    Apply { action: Action, keep_open: bool },
+    Apply {
+        action: Action,
+        keep_open: bool,
+    },
     /// "Open Pine Studio" in the sidebar.
     OpenPineStudio,
+    PineScreener,
 }
 
 /// A keystroke the picker takes, read once per frame before anything is drawn.
@@ -336,7 +340,7 @@ impl IndicatorPicker {
             Some(Output::Apply {
                 keep_open: false, ..
             })
-            | Some(Output::OpenPineStudio) => {
+            | Some(Output::OpenPineStudio | Output::PineScreener) => {
                 self.open = false;
             }
             _ => {}
@@ -472,6 +476,9 @@ impl IndicatorPicker {
                 .clicked()
                 {
                     *output = Some(Output::OpenPineStudio);
+                }
+                if sidebar_row(ui, width, Icon::Filter, "Pine Screener", None, false).clicked() {
+                    *output = Some(Output::PineScreener);
                 }
                 group(ui, "Built-in", &sections::BUILT_IN);
                 group(ui, "Library", &sections::LIBRARY);

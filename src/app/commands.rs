@@ -64,6 +64,7 @@ impl FakingViewApp {
                 }
                 NativeCommand::OpenSettings => self.open_settings(ctx),
                 NativeCommand::OpenPineStudio => self.open_pine(ctx),
+                NativeCommand::OpenScreener => self.open_screener(ctx, None),
                 NativeCommand::OpenPortfolio => self.open_portfolio(ctx),
                 NativeCommand::OpenDocs => {
                     ctx.open_url(egui::OpenUrl::new_tab(tab_bar::DOCS_URL));
@@ -115,6 +116,7 @@ impl FakingViewApp {
                         self.call_off_quit();
                     }
                 }
+                AppAction::OpenScreener => self.open_screener(ctx, None),
                 AppAction::OpenPortfolio => self.open_portfolio(ctx),
                 AppAction::OpenPine => self.open_pine(ctx),
                 AppAction::OpenPineSource(target) => self.open_pine_source(ctx, &target),
@@ -239,6 +241,7 @@ impl FakingViewApp {
         }
         for request in self.tabs.windows().take_requests() {
             match request {
+                TabRequest::OpenScreener(window) => self.open_screener(ctx, Some(window)),
                 TabRequest::New(window) => self.add_tab(Some(window)),
                 TabRequest::Close(tab) => self.tabs.request_close(ctx, tab),
                 TabRequest::OpenSettings => self.open_settings(ctx),

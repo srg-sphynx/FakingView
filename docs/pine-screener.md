@@ -1,6 +1,14 @@
 # Pine Screener
 
-Open **Pine Studio → Screener**. Select MACD, ATR, Stochastic or Donchian Channels for a quick scan. To use your own indicator, open it in the Studio script picker and select the editor entry in the screener. It runs the current editor text and the overrides from the Studio Inputs drawer. The four bundled choices use their defaults.
+Click **Screener** in the top tab bar from any chart, Portfolio, or Pine Studio window. This opens a dedicated tab and keeps the original tab available. On Mac you can also use **View → Screener**.
+
+Choose **Search by company or ticker** or press **⌘K** (**Ctrl+K** on Windows/Linux) inside the screener. Start typing a company name or symbol, choose a provider if needed, and click a suggestion or press **Return** to add it. Continue adding stocks in the same search, then press **Escape** to return to the scan. **Clear stocks** starts a new selection. Click a market in the scan results to open its chart in a separate tab.
+
+The workspace starts with ten NSE stocks on INDmoney and the **Range breakout** indicator on five-minute bars. Connect **Settings → INDmoney** and click **Scan**. For each stock, the latest completed close is compared with the highest high and lowest low of the preceding 20 completed bars. A close above the high gives Direction +1, below the low gives −1, and equality gives 0. Both breakout directions pass the initial **Breakout above 0** filter. Remove that filter to see all ten stocks, including non-matches. A fresh connection after market close returns the latest available completed session.
+
+Select a saved watchlist or edit the symbols. The indicator selector includes bundled studies such as Ichimoku Cloud and your locally saved Pine indicators. Open **Indicator inputs** to edit the selected study, add filters on its plots and alert conditions, and click **Scan**. Editing inputs or the source requires a new scan. Adjusting output filters updates the existing rows immediately.
+
+For work on an unsaved script, open **Pine Studio → Screener**. Select MACD, ATR, Stochastic or Donchian Channels for a quick scan. To use your own indicator, open it in the Studio script picker and select the editor entry in the screener. It runs the current editor text and the overrides from the Studio Inputs drawer. The four bundled choices use their defaults.
 
 Load a saved watchlist or enter symbols, one per line or on one comma-separated line. For example, this scans Infosys on Kite, Reliance on Groww, TCS on INDmoney and Apple on Alpaca:
 

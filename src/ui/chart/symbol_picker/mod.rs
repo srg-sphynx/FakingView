@@ -86,6 +86,13 @@ pub enum PickMode {
     /// Add markets to a watchlist (its plus): a pick follows the market, and the picker stays open
     /// for the next. [`SymbolPicker::open_for_watchlist`] names the list.
     Watchlist,
+    Screener,
+}
+
+impl PickMode {
+    fn collecting(self) -> bool {
+        matches!(self, Self::Watchlist | Self::Screener)
+    }
 }
 
 /// What a pick does with the market.
@@ -269,7 +276,12 @@ impl SymbolPicker {
         self.list_name = name.to_owned();
     }
 
-    #[cfg(test)]
+    pub fn open_for_screener(&mut self) {
+        self.open_for("", PickMode::Screener);
+        self.set_scope(Scope::Stocks);
+        self.list_name = "Screener".into();
+    }
+
     pub fn mode(&self) -> PickMode {
         self.mode
     }
@@ -652,14 +664,14 @@ impl SymbolPicker {
             PickMode::Chart => PickKind::Replace,
             PickMode::Add => PickKind::Add,
             PickMode::Compare => PickKind::Overlay,
-            PickMode::Watchlist => PickKind::Watchlist,
+            PickMode::Watchlist | PickMode::Screener => PickKind::Watchlist,
         }
     }
 
     /// What ⇧Return and a row's plus do: add a chart, or, for a watchlist, follow the market.
     fn add_kind(&self) -> PickKind {
         match self.mode {
-            PickMode::Watchlist => PickKind::Watchlist,
+            PickMode::Watchlist | PickMode::Screener => PickKind::Watchlist,
             _ => PickKind::Add,
         }
     }
@@ -684,7 +696,7 @@ impl SymbolPicker {
     fn use_item(&mut self, item: &Item, keys: &Keys, env: &Env) -> Option<Output> {
         let kind = if keys.add {
             self.add_kind()
-        } else if keys.overlay && env.can_overlay && self.mode != PickMode::Watchlist {
+        } else if keys.overlay && env.can_overlay && !self.mode.collecting() {
             PickKind::Overlay
         } else {
             self.default_kind()
@@ -783,7 +795,7 @@ impl SymbolPicker {
                     self.needs_kite = true;
                     return None;
                 }
-                if self.mode != PickMode::Watchlist
+                if !self.mode.collecting()
                     && recents::record_recent(&mut self.recents, &result)
                     && let Ok(store) = self.store.lock()
                 {
@@ -797,7 +809,7 @@ impl SymbolPicker {
                 }
             }
         };
-        if self.mode == PickMode::Watchlist {
+        if self.mode.collecting() {
             self.added = Some(match &output {
                 Output::Watchlist(result) => pick_name(result),
                 Output::WatchlistCard(card) => card.kind.title().to_owned(),
@@ -998,7 +1010,7 @@ impl SymbolPicker {
 
     /// What the search box asks for: a watchlist's picker names the list it adds to.
     fn placeholder(&self) -> String {
-        if self.mode == PickMode::Watchlist && self.scope.searches() {
+        if self.mode.collecting() && self.scope.searches() {
             format!("Search to add to {}…", self.list_name)
         } else {
             self.scope.placeholder().to_owned()
@@ -1261,7 +1273,7 @@ impl SymbolPicker {
     /// Whether `market` is already where a pick would put it: on a chart of the tab, or in the
     /// watchlist being added to.
     fn held(&self, env: &Env, market: &InstrumentId) -> bool {
-        let held = if self.mode == PickMode::Watchlist {
+        let held = if self.mode.collecting() {
             env.in_list
         } else {
             env.on_tab
@@ -1279,7 +1291,7 @@ impl SymbolPicker {
                 TilePick::Gauge(result) => {
                     self.held(env, &InstrumentId::new(result.source, &result.full_symbol))
                 }
-                TilePick::Card(card) if self.mode == PickMode::Watchlist => {
+                TilePick::Card(card) if self.mode.collecting() => {
                     self.held(env, &card.instrument_id())
                 }
                 TilePick::Card(card) => env.cards_on_tab.iter().any(|on| on.same_card(card)),
@@ -1292,10 +1304,10 @@ impl SymbolPicker {
             on_chart,
             overlaid: market.is_some_and(|result| Self::overlaid(env, result)),
             can_overlay: env.can_overlay
-                && self.mode != PickMode::Watchlist
+                && !self.mode.collecting()
                 && market.is_some_and(Self::comparable),
             comparing: self.mode == PickMode::Compare,
-            watchlist: self.mode == PickMode::Watchlist,
+            watchlist: self.mode.collecting(),
             indent: if self.scope == Scope::Predictions && matches!(item, Item::Market(_)) {
                 predictions::rows::ART_INDENT
             } else {
@@ -1590,7 +1602,7 @@ impl SymbolPicker {
     fn ticked_label(&self, count: usize) -> String {
         let choices = if count == 1 { "choice" } else { "choices" };
         match self.mode {
-            PickMode::Watchlist => format!("Add {count} {choices}"),
+            PickMode::Watchlist | PickMode::Screener => format!("Add {count} {choices}"),
             _ => format!("Chart {count} {choices}"),
         }
     }
@@ -1621,10 +1633,12 @@ impl SymbolPicker {
                 ..
             })) => {
                 return match self.mode {
-                    PickMode::Watchlist if self.held(env, &card.instrument_id()) => {
+                    PickMode::Watchlist | PickMode::Screener
+                        if self.held(env, &card.instrument_id()) =>
+                    {
                         format!("Already in {list}")
                     }
-                    PickMode::Watchlist => to_watchlist(None),
+                    PickMode::Watchlist | PickMode::Screener => to_watchlist(None),
                     _ => "Add card".to_owned(),
                 };
             }
@@ -1637,7 +1651,7 @@ impl SymbolPicker {
             (PickMode::Compare, _) => "Compare".to_owned(),
             (PickMode::Chart, Some(current)) => format!("Replace {current}"),
             (PickMode::Chart | PickMode::Add, _) => "Add chart".to_owned(),
-            (PickMode::Watchlist, _) => {
+            (PickMode::Watchlist | PickMode::Screener, _) => {
                 to_watchlist(self.highlighted.as_ref().and_then(Item::market))
             }
         }

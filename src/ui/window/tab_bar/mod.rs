@@ -125,6 +125,7 @@ pub enum TabBarEvent {
     Select(TabId),
     Close(TabId),
     New,
+    OpenScreener,
     /// The settings button was clicked (Windows and Linux; macOS has Settings in its menu).
     OpenSettings,
     /// The update mark was clicked: the app decides what that means for the update's phase.
@@ -218,15 +219,17 @@ impl TabBar<'_> {
         let controls_left = full.right() - chrome::trailing_inset();
         let links_left = controls_left - LINKS_WIDTH;
         let settings_left = links_left - settings_button_width();
+        let screener_right = settings_left
+            - update
+                .as_ref()
+                .map_or(0., update_indicator::Layout::reserved);
+        let screener_rect = Rect::from_min_max(
+            pos2(screener_right - 82., full.top() + 5.),
+            pos2(screener_right - 3., full.bottom() - 5.),
+        );
         let strip = Rect::from_min_max(
             pos2(full.left() + chrome::leading_inset(fullscreen), full.top()),
-            pos2(
-                settings_left
-                    - update
-                        .as_ref()
-                        .map_or(0.0, update_indicator::Layout::reserved),
-                full.bottom(),
-            ),
+            pos2(screener_rect.left(), full.bottom()),
         );
 
         // Empty strip space is the window's title bar. Added first so the tabs, drawn over it,
@@ -331,6 +334,13 @@ impl TabBar<'_> {
             Icon::Plus,
             theme::text_secondary(),
         );
+        if ui
+            .put(screener_rect, egui::Button::new("Screener"))
+            .on_hover_text("Open the stock screener")
+            .clicked()
+        {
+            events.push(TabBarEvent::OpenScreener);
+        }
         if new_tab.clicked() {
             events.push(TabBarEvent::New);
         }

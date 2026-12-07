@@ -273,6 +273,11 @@ fn live_scan(source: DataSource, script: &str, settings: Settings) -> Scan {
     let symbols: Vec<_> = ["NSE:INFY", "NSE:RELIANCE"]
         .map(|s| InstrumentId::new(source, s))
         .into();
+    scan_symbols(symbols, script, settings)
+}
+
+fn scan_symbols(symbols: Vec<InstrumentId>, script: &str, settings: Settings) -> Scan {
+    let total = symbols.len();
     let mut scan = Scan::new(
         Indicator::compile(script, Default::default()).unwrap(),
         settings,
@@ -288,7 +293,7 @@ fn live_scan(source: DataSource, script: &str, settings: Settings) -> Scan {
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(scan.rows.len(), 2);
+    assert_eq!(scan.rows.len(), total);
     scan
 }
 
@@ -412,4 +417,104 @@ fn indian_clock_filters_read_ist_and_unavailable_exchange_sessions_are_reported(
             .unwrap_err()
             .contains("calendar")
     );
+}
+
+#[test]
+fn range_breakout_uses_twenty_prior_bars_and_requires_a_strict_close_outside() {
+    let indicator = Indicator::compile(BREAKOUT, Default::default()).unwrap();
+    let id = InstrumentId::new(DataSource::IndMoney, "NSE:INFY");
+    let mut bars: Vec<_> = (0..21)
+        .map(|i| Kline {
+            open_time: 60_000 * i,
+            close_time: 60_000 * (i + 1) - 1,
+            open: 100.,
+            low: 90.,
+            high: 110.,
+            close: 100.,
+            volume: 10.,
+        })
+        .collect();
+    let settings = Settings {
+        timeframe: Timeframe::MINUTE_1,
+        depth: 60,
+        cutoff: 21 * 60_000,
+    };
+    for (close, direction) in [(111., 1.), (110., 0.), (90., 0.), (89., -1.)] {
+        bars[20].high = 115.;
+        bars[20].low = 85.;
+        bars[20].close = close;
+        let obs = indicator
+            .evaluate(&id, &bars, settings, Default::default())
+            .unwrap();
+        assert_eq!(obs.values[1], [None, Some(110.)]);
+        assert_eq!(obs.values[2], [None, Some(90.)]);
+        assert_eq!(obs.values[3], [None, Some(direction)]);
+        assert_eq!(obs.values[4][1], Some(direction.abs()));
+    }
+}
+
+#[test]
+#[ignore = "requires local INDmoney credentials and market-data access"]
+fn live_ten_stock_range_breakout() {
+    let source = live_provider();
+    assert_eq!(source, DataSource::IndMoney);
+    let settings = Settings {
+        timeframe: Timeframe::MINUTE_5,
+        depth: 120,
+        cutoff: crate::service::now_ms(),
+    };
+    let ids = markets(NSE_EXAMPLE).unwrap();
+    assert_eq!(ids.len(), 10);
+    let scan = scan_symbols(ids, BREAKOUT, settings);
+    println!("Cutoff {}", crate::format::iso8601(settings.cutoff));
+    for (id, result) in &scan.rows {
+        let row = result
+            .as_ref()
+            .unwrap_or_else(|e| panic!("{}: {e}", id.symbol));
+        let bars = crate::service::fetch_klines_range(
+            source,
+            &id.api_symbol(),
+            settings.timeframe,
+            0,
+            settings.cutoff,
+            32,
+        )
+        .unwrap();
+        let closed: Vec<_> = bars
+            .iter()
+            .filter(|b| b.close_time < settings.cutoff)
+            .collect();
+        assert!(closed.len() >= 21);
+        let (current, previous) = closed.split_last().unwrap();
+        let prior = &previous[previous.len() - 20..];
+        let high = prior
+            .iter()
+            .map(|b| b.high)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let low = prior.iter().map(|b| b.low).fold(f64::INFINITY, f64::min);
+        let direction = if current.close > high {
+            1.
+        } else if current.close < low {
+            -1.
+        } else {
+            0.
+        };
+        assert_eq!(row.bar_open, current.open_time);
+        for (cell, expected) in
+            row.values
+                .iter()
+                .zip([current.close, high, low, direction, direction.abs()])
+        {
+            assert_near(cell[1], expected);
+        }
+        println!(
+            "{} {} {:.2} {:.2} {:.2} {:+}",
+            id.symbol,
+            crate::format::iso8601(row.bar_open),
+            current.close,
+            high,
+            low,
+            direction
+        );
+    }
 }
