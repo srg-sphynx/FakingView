@@ -1,14 +1,13 @@
 //@version=6
-indicator("Range breakout")
-length = input.int(20, "Prior bars", minval = 1, maxval = 500)
+indicator("Range breakout", overlay = true)
+length = input.int(20, "Lookback bars", minval = 1, maxval = 500)
 upper = ta.highest(high[1], length)
 lower = ta.lowest(low[1], length)
 ready = not na(close[length])
 direction = not ready ? na : close > upper ? 1 : close < lower ? -1 : 0
-plot(close, "Close")
 plot(ready ? upper : na, "Prior high")
 plot(ready ? lower : na, "Prior low")
+plot(ready ? (close / upper - 1) * 100 : na, "Above high %")
 plot(direction, "Direction")
-plot(math.abs(direction), "Breakout")
 alertcondition(direction == 1, "Upside breakout")
 alertcondition(direction == -1, "Downside breakout")

@@ -1,0 +1,25 @@
+//@version=6
+// A 0-100 checklist of what tends to come before a breakout: an established uptrend, price near
+// its yearly high, volume arriving, momentum that is strong but not stretched, and volatility
+// contracting. It ranks setups; it does not forecast returns.
+indicator("Breakout score")
+yearHigh = ta.highest(high, 252)
+average50 = ta.sma(close, 50)
+average200 = ta.sma(close, 200)
+averageVolume = ta.sma(volume[1], 20)
+relativeVolume = averageVolume > 0 ? volume / averageVolume : na
+rsi = ta.rsi(close, 14)
+atr = ta.atr(14)
+atrBase = ta.sma(atr, 50)
+trend = (close > average50 ? 10 : 0) + (average50 > average200 ? 10 : 0) + (close > average200 ? 5 : 0)
+fromHigh = na(yearHigh) ? na : (close / yearHigh - 1) * 100
+proximity = na(fromHigh) ? 0 : math.max(0, 25 + fromHigh * 1.25)
+participation = na(relativeVolume) ? 0 : math.min(25, math.max(0, (relativeVolume - 1) * 25))
+momentum = na(rsi) ? 0 : rsi >= 50 and rsi <= 75 ? 15 : rsi > 75 ? 8 : math.max(0, (rsi - 35) / 15 * 8)
+contraction = na(atrBase) or atrBase == 0 ? 0 : atr < atrBase ? 10 : 0
+score = trend + proximity + participation + momentum + contraction
+plot(score, "Score")
+plot(fromHigh, "From high %")
+plot(relativeVolume, "Relative volume")
+plot(rsi, "RSI")
+alertcondition(score >= 70, "High score")

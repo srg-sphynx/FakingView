@@ -32,7 +32,8 @@ write indicators and keep your workspace on your Mac.
 | Indian market data | Search exchange-qualified instruments; load historical OHLCV; follow WebSocket watchlist quotes with REST fallback |
 | Charting | 18 chart types, 80+ drawing tools, multiple charts, overlays, saved layouts, custom timeframes and bar replay |
 | Indicators | Native studies and 20 bundled Pine indicators, with a searchable catalog and live previews |
-| Pine Studio | Local editor, script library, chart previews, multi-stock Pine screening, step debugger and profiler |
+| Pine Studio | Local editor, script library, chart previews, step debugger and profiler |
+| Pine Screener | Run any Pine indicator over a list of stocks or crypto pairs; eight ready-made breakout and momentum screens; filter, rank and export the latest closed bar |
 | Watchlists | Multiple lists, sections, sorting, flags, price changes, sparklines and text import/export |
 | Alerts | Price and Pine alerts, app notifications and optional webhooks |
 | Automation | Optional local MCP server with separate read/write permissions and confirmation for sensitive actions |
@@ -98,7 +99,7 @@ runtime is an independent implementation with documented compatibility boundarie
 promise of identical behavior for every script. Optional AI assistance sends the requested context
 to the provider you configure with your own key.
 
-Click **Screener** in the top tab bar to run an indicator across a watchlist, compare its plots and rank stocks from Kite, Groww, INDmoney or Alpaca. [Screener guide and accuracy checks](docs/pine-screener.md).
+Click **Screener** in the top tab bar to run a Pine indicator across a list of symbols, as on TradingView's Pine Screener. Start from a ready-made screen (Breakout score, Range breakout, Volume breakout, Near 52-week high, Volatility squeeze, Stage 2 uptrend, Fresh golden cross, RSI momentum) or your own saved indicator, scan Indian large and mid caps (Kite, Groww or INDmoney), US mega caps (Alpaca), crypto majors (Binance) or your watchlists, then filter and rank the results. [Screener guide and accuracy checks](docs/pine-screener.md).
 
 ## macOS releases
 

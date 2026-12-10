@@ -96,7 +96,7 @@ impl PineStudio {
             script_name: self.open.as_ref().map(|open| open.name.clone()),
             picker_open: self.picker.is_open(),
             chart_visible: self.prefs.chart_visible,
-            screening: self.screener.visible,
+            screening: self.screening,
             market: self.preview.summary(),
             pinned: self
                 .shared
@@ -150,6 +150,13 @@ impl PineStudio {
 }
 
 impl PineStudio {
+    fn toggle_screener(&mut self, ctx: &eframe::egui::Context) {
+        self.screening = !self.screening;
+        if self.screening {
+            self.screener.open(ctx, self.shared.clone());
+        }
+    }
+
     /// Changes the pinned timeframes, shared with the chart tabs. A preference: a write that
     /// fails leaves the list as it was.
     fn with_pins(&self, change: impl FnOnce(&crate::store::Store) -> rusqlite::Result<()>) {

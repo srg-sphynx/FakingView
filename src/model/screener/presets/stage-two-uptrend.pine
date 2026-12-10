@@ -1,0 +1,16 @@
+//@version=6
+indicator("Stage 2 uptrend", overlay = true)
+average50 = ta.sma(close, 50)
+average150 = ta.sma(close, 150)
+average200 = ta.sma(close, 200)
+yearHigh = ta.highest(high, 252)
+yearLow = ta.lowest(low, 252)
+rising = average200 > average200[20]
+fromHigh = (close / yearHigh - 1) * 100
+aboveLow = (close / yearLow - 1) * 100
+template = close > average50 and average50 > average150 and average150 > average200 and rising and aboveLow >= 30 and fromHigh >= -25
+plot(average50, "SMA 50")
+plot(average200, "SMA 200")
+plot(fromHigh, "From high %")
+plot(aboveLow, "Above low %")
+alertcondition(template, "Trend template")

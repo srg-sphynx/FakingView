@@ -17,6 +17,7 @@ pub mod paper;
 pub mod pattern;
 pub mod pine;
 pub mod portfolio;
+pub mod screener;
 pub mod session_stats;
 pub mod tab;
 pub mod watchlist;

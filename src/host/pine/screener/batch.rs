@@ -1,6 +1,6 @@
 use super::{Indicator, Row, Settings};
 use crate::model::{
-    DataSource, InstrumentId,
+    InstrumentId,
     watchlist::text::{self, Row as ImportRow},
 };
 use crate::service::{
@@ -40,6 +40,10 @@ pub fn markets(input: &str) -> Result<Vec<InstrumentId>, String> {
 
 type Job = (InstrumentId, Pending<Result<super::Observation, String>>);
 
+/// Symbols fetched and evaluated at once. Each provider's own lane in the work queue still paces
+/// its requests.
+const WORKERS: usize = 4;
+
 pub struct Scan {
     pub indicator: Arc<Indicator>,
     pub settings: Settings,
@@ -63,6 +67,11 @@ impl Scan {
         }
     }
 
+    /// Symbols with a result, out of [`Self::total`].
+    pub fn done(&self) -> usize {
+        self.rows.len()
+    }
+
     pub fn busy(&self) -> bool {
         !self.waiting.is_empty() || !self.active.is_empty()
     }
@@ -75,15 +84,21 @@ impl Scan {
 
     pub fn poll(&mut self, ctx: &egui::Context) {
         self.poll_with(ctx, |market, settings| {
-            service::fetch_klines_range(
+            let (timeframe, depth, now) = (settings.timeframe, settings.depth, settings.cutoff);
+            if let Some(bars) = super::bars::get(market, timeframe, depth, now) {
+                return Ok(bars);
+            }
+            let bars = service::fetch_klines_range(
                 market.source,
                 &market.api_symbol(),
-                settings.timeframe,
+                timeframe,
                 0,
-                settings.cutoff,
-                settings.depth + 1,
+                now,
+                depth + 1,
             )
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+            super::bars::put(market, timeframe, depth, now, &bars);
+            Ok(bars)
         });
     }
 
@@ -101,7 +116,7 @@ impl Scan {
         });
         // Bound queued work as well as workers, so cancel/re-scan never leaves a whole
         // watchlist in front of another chart in a provider's rate-limited lane.
-        while self.active.len() < 3 {
+        while self.active.len() < WORKERS {
             let Some(id) = self.waiting.pop_front() else {
                 break;
             };
@@ -113,8 +128,11 @@ impl Scan {
                 if cancel.load(Ordering::Relaxed) {
                     return Err("Cancelled".into());
                 }
-                if !(market.source.is_indian_market() || market.source == DataSource::Alpaca) {
-                    return Err("Choose an Indian market or a US stock on Alpaca.".into());
+                if !market.source.takes_indicators() {
+                    return Err(format!(
+                        "{} quotes a line with no candles to screen.",
+                        market.source.display_name()
+                    ));
                 }
                 let bars = fetch(&market, settings)?;
                 indicator.evaluate(&market, &bars, settings, cancel)

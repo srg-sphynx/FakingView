@@ -92,6 +92,7 @@ name: `model::paper::engine`, not `model::paper_engine`. The domain's own types 
 | `market/` | Instruments, sources, timeframes (`timeframe/`), candle buckets, folds and gap filling (`bucket/`), candles, live-kline folding (`live`), history paging, prediction-market series, CoinMarketCap chart keys and titles (`cmc`) |
 | `drawings/`, `annotation/`, `pattern/`, `fib/`, `forecast/` | Drawings and their tools: the shared model and styles, text/image/post/table content, patterns and Elliott waves, Fibonacci and Gann, positions and measurers |
 | `indicators/`, `overlay/`, `pine/` | Built-in indicators and the catalog, markets compared on a chart, Pine instances and logs on a chart, script value types (`script`) and the Pine indicators bundled with the app (`bundled/`) |
+| `screener/` | The Pine Screener's pure parts: filters and their operators, the ready-made screens (`preset`, with their Pine sources in `presets/`), the built-in symbol lists (`universe`), the saved screen (`config`), a row's price figures (`snapshot`) and CSV `export` |
 | `mcp/`, `tab/`, `session_stats/`, `editor_theme/` | MCP activity, tabs, windows and Tab Linking, session statistics, editor themes |
 | `ids/` | The id space engines mint into (`LEGACY_LIMIT`, `GLOBAL_BASE`); sync tags it in `sync::record::ids` |
 | `encoding/` | Standard base64 (`base64_encode`, `base64_decode`) for MCP images, the CloudKit bridge, stored pictures and proxy sign-in |
@@ -128,7 +129,7 @@ mistakes, on an import that points up a layer, and on drawing code outside the v
 `host/` has only `mod.rs` at its root. One directory per domain, the host in `mod.rs` and its helpers
 beside it: `alert/` (with `runtime`), `broker/`, `editor_theme/`, `mcp/` (with `confirmation`), `paper/`,
 `pine/` (with `chart/`, the runs of a chart's scripts and their workers; `batch`, scripts run once
-each; `subscription`), `portfolio/` (with `card` and `import_flow`), `settings/` (the Settings
+each; `screener/`, one indicator over many symbols and its `batch` scan; `subscription`), `portfolio/` (with `card` and `import_flow`), `settings/` (the Settings
 window's controller: it builds the page's input and applies its actions), `snapshot/`, `sync/` (with
 `scripts`, the script sink over the file store), `tab/` (`window`, `title`, `link`), `trading/` (the
 hub), `update/`. Hosts draw nothing: the views that sit on them live in `ui/` (`ui::portfolio::tab`,
@@ -243,6 +244,7 @@ picture test sits beside it (`broker/panel_gallery.rs`). A helper used by severa
 | `alert/`, `webhook/`, `mcp/` | Alert center, editors, banner and chart lines; webhook editor, picker and settings; MCP activity and confirmation |
 | `paper/`, `broker/`, `trade/` | Paper trading screens (the panel under a chart in `panel/`), live trading screens, and what both share (the order sheet and its fields) |
 | `portfolio/`, `watchlist/`, `replay/` | The Portfolio tab (`tab/`: its bar, pages and import sheets), its Overview (`overview/`) and Statistics (`statistics/`) pages and the blocks both draw with (`blocks`), and its cards; the watchlist sidebar (`sidebar/`: `header`, `content`, `detail`, `menus`, `modals`); the replay bar, date sheet and overlay |
+| `screener/` | The Pine Screener page, shared by the Screener tab and Pine Studio: `toolbar`, `filters` (the pills and their editor), `summary`, `table` |
 | `pine/` | Pine output on a chart, report, style view, settings popover, Pine Logs (`logs_view/`) and the script catalog |
 | `settings/` | The Settings window (`window`, run by `host::settings`) and one file per page, a directory for a large one (`mcp/`: `server`, `security`, `credentials`, `clients`, `permissions_sheet`, `controls`); the Pine Studio page owns the font picker and theme editor |
 | `workspace/`, `window/` | Workspace chrome (toolbar, tool rail, layouts, the new-tab page in `empty_state/`, chart linking, snapshot menu) and window chrome (tab strip in `tab_bar/`: `geometry`, `menu`, `rename`, `paint`; tab-link menu, update indicator) |

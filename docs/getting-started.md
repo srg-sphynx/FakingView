@@ -202,4 +202,4 @@ permissions and credentials; see [MCP documentation](mcp-implementation.md).
 
 ## Screen a watchlist
 
-Click **Screener** in the top tab bar, load a watchlist, select an indicator, and choose **Scan**. Add filters to compare indicator values or find crossovers on the latest completed candle. [Screener guide](pine-screener.md).
+Click **Screener** in the top tab bar, pick a list and a screen (or any indicator), and choose **Scan**. Filter and rank the results by the indicator's values on the latest completed candle. [Screener guide](pine-screener.md).

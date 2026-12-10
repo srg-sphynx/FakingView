@@ -201,7 +201,7 @@ impl ChartWorkspace {
             for action in actions {
                 match action {
                     WatchlistAction::Open(item) | WatchlistAction::AddChart(item)
-                        if self.screener.visible() =>
+                        if self.screening =>
                     {
                         self.watchlist_pane.open_in_new_tab = Some(item);
                     }

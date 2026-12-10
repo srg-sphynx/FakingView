@@ -1,0 +1,11 @@
+//@version=6
+indicator("52-week high", overlay = true)
+length = input.int(252, "Lookback bars", minval = 20, maxval = 1000)
+near = input.float(5, "Near the high within %", minval = 0.1)
+priorHigh = ta.highest(high[1], length)
+ready = not na(close[length])
+fromHigh = ready ? (close / priorHigh - 1) * 100 : na
+plot(ready ? priorHigh : na, "52W high")
+plot(fromHigh, "From high %")
+alertcondition(ready and close > priorHigh, "New 52-week high")
+alertcondition(ready and fromHigh >= -near, "Near 52-week high")
