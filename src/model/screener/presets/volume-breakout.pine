@@ -1,0 +1,12 @@
+//@version=6
+indicator("Volume breakout")
+length = input.int(20, "Lookback bars", minval = 2, maxval = 500)
+surge = input.float(2, "Volume surge multiple", minval = 1)
+priorHigh = ta.highest(high[1], length)
+averageVolume = ta.sma(volume[1], length)
+relativeVolume = averageVolume > 0 ? volume / averageVolume : na
+ready = not na(close[length])
+plot(ready ? priorHigh : na, "Prior high")
+plot(relativeVolume, "Relative volume")
+plot(ready ? (close / priorHigh - 1) * 100 : na, "Above high %")
+alertcondition(ready and close > priorHigh and relativeVolume >= surge, "Breakout on volume")

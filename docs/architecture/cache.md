@@ -29,6 +29,10 @@ files are misses.
   fetching the last four candles (`TAIL_LIMIT`) instead of the whole series, and a tail that leaves
   a gap falls back to a whole fetch. Calls for one series share one request. `cache::control::clear`
   empties it.
+- The Pine Screener keeps the bars each scan fetched in memory (`host::pine::screener::bars`, up to
+  512 series) for five minutes, and only while no bar of their timeframe can have closed since: a
+  rescan or another screen over the same list then fetches nothing. A request for more history
+  than was fetched goes to the provider.
 - CoinGecko and GeckoTerminal share per-host rate limiters and each has a one-worker lane in
   `work_queue::submit_for`, so a request waiting for its slot never holds a general worker. Their
   charts refresh every 15 s (45 s after an error) rather than every 5 s. A pool's GeckoTerminal

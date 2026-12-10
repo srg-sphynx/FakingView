@@ -163,7 +163,9 @@ pub struct ChartWorkspace {
     focused: Option<u64>,
     next_id: u64,
     indicator_picker: IndicatorPicker,
-    screener: crate::pine_studio::screener::WorkspaceScreen,
+    /// Set for the Screener tab: the workspace shows the screener instead of charts.
+    screening: bool,
+    screener: crate::ui::screener::ScreenerPage,
     symbol_picker: SymbolPicker,
     /// How portfolio cards reach the app's portfolios; set by the window that draws this tab.
     card_env: Option<PortfolioCardEnv>,
@@ -301,7 +303,8 @@ impl ChartWorkspace {
             sync_hub: SyncHub::default(),
             focused: None,
             next_id: 1,
-            screener: Default::default(),
+            screening: false,
+            screener: crate::ui::screener::ScreenerPage::for_tab(),
             indicator_picker: IndicatorPicker::new(Some(store.clone())),
             symbol_picker: SymbolPicker::new(store.clone()),
             card_env: None,
@@ -455,6 +458,7 @@ impl ChartWorkspace {
     }
 
     pub(crate) fn enter_screener(&mut self, ctx: &egui::Context) {
+        self.screening = true;
         self.screener.open(ctx, self.store.clone());
     }
 
@@ -589,7 +593,7 @@ impl ChartWorkspace {
             self.configure_paper_cards(&host);
         }
         self.configure_broker_cards();
-        if !self.screener.visible() {
+        if !self.screening {
             self.handle_keyboard(ui);
             self.handle_clipboard(ui);
         }
@@ -598,17 +602,12 @@ impl ChartWorkspace {
 
         ctx.request_repaint_after(Duration::from_millis(250));
 
-        if self.screener.visible() {
+        if self.screening {
             self.show_watchlist_panel(ui, &ctx);
-            let search = egui::CentralPanel::default()
-                .frame(
-                    egui::Frame::new()
-                        .fill(ui::theme::background())
-                        .inner_margin(14),
-                )
-                .show(ui, |ui| self.screener.show(ui))
-                .inner;
-            if search
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(ui::theme::background()))
+                .show(ui, |ui| self.screener.show(ui, None));
+            if self.screener.search_request()
                 || (!self.symbol_picker.is_open()
                     && ui.input_mut(|input| crate::ui::shortcut::SYMBOL_SEARCH.consume(input)))
             {

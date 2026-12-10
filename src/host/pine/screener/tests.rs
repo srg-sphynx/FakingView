@@ -421,7 +421,19 @@ fn indian_clock_filters_read_ist_and_unavailable_exchange_sessions_are_reported(
 
 #[test]
 fn range_breakout_uses_twenty_prior_bars_and_requires_a_strict_close_outside() {
-    let indicator = Indicator::compile(BREAKOUT, Default::default()).unwrap();
+    let indicator = Indicator::compile(breakout(), Default::default()).unwrap();
+    let titles: Vec<_> = indicator.columns.iter().map(|c| c.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        [
+            "Prior high",
+            "Prior low",
+            "Above high %",
+            "Direction",
+            "Upside breakout",
+            "Downside breakout"
+        ]
+    );
     let id = InstrumentId::new(DataSource::IndMoney, "NSE:INFY");
     let mut bars: Vec<_> = (0..21)
         .map(|i| Kline {
@@ -446,11 +458,96 @@ fn range_breakout_uses_twenty_prior_bars_and_requires_a_strict_close_outside() {
         let obs = indicator
             .evaluate(&id, &bars, settings, Default::default())
             .unwrap();
-        assert_eq!(obs.values[1], [None, Some(110.)]);
-        assert_eq!(obs.values[2], [None, Some(90.)]);
+        assert_eq!(obs.values[0], [None, Some(110.)]);
+        assert_eq!(obs.values[1], [None, Some(90.)]);
         assert_eq!(obs.values[3], [None, Some(direction)]);
-        assert_eq!(obs.values[4][1], Some(direction.abs()));
+        assert_eq!(obs.values[4][1], Some(f64::from(direction == 1.)));
+        assert_eq!(obs.values[5][1], Some(f64::from(direction == -1.)));
+        assert_eq!(obs.snapshot.close, close);
+        assert_near(obs.snapshot.change, close - 100.);
     }
+}
+
+fn breakout() -> &'static str {
+    crate::model::screener::preset::find("range-breakout")
+        .unwrap()
+        .source
+}
+
+#[test]
+fn every_preset_compiles_and_names_the_outputs_its_filters_and_ranking_use() {
+    for preset in &crate::model::screener::preset::ALL {
+        let indicator = Indicator::compile(preset.source, Default::default())
+            .unwrap_or_else(|e| panic!("{}: {e}", preset.id));
+        let titles: Vec<_> = indicator.columns.iter().map(|c| c.title.as_str()).collect();
+        for filter in (preset.filters)() {
+            for name in [
+                Some(filter.output.as_str()),
+                match &filter.first {
+                    crate::model::screener::filter::Operand::Output(o) => Some(o.as_str()),
+                    _ => None,
+                },
+            ]
+            .into_iter()
+            .flatten()
+            {
+                assert!(
+                    titles.contains(&name),
+                    "{}: {name} not in {titles:?}",
+                    preset.id
+                );
+            }
+        }
+        if let Some((sort, _)) = preset.sort {
+            assert!(titles.contains(&sort), "{}: sort {sort}", preset.id);
+        }
+    }
+}
+
+#[test]
+fn shapes_arrows_hidden_plots_and_repeated_titles_become_columns() {
+    let source = "//@version=6\nindicator('T')\nplot(close, 'C')\nplot(close * 2, 'C')\nplot(open, 'Hidden', display = display.none)\nplotshape(close > open, 'Up bar')\nplotchar(close < open, 'Down bar', '▼')\nplotarrow(close - open, 'Move')";
+    let indicator = Indicator::compile(source, Default::default()).unwrap();
+    let columns: Vec<_> = indicator
+        .columns
+        .iter()
+        .map(|c| (c.title.as_str(), c.kind, c.hidden))
+        .collect();
+    assert_eq!(
+        columns,
+        [
+            ("C", OutputKind::Plot, false),
+            ("C (2)", OutputKind::Plot, false),
+            ("Hidden", OutputKind::Plot, true),
+            ("Up bar", OutputKind::Shape, false),
+            ("Down bar", OutputKind::Shape, false),
+            ("Move", OutputKind::Arrow, false),
+        ]
+    );
+    let bars: Vec<_> = (0..3)
+        .map(|i| Kline {
+            open_time: 60_000 * i,
+            close_time: 60_000 * (i + 1) - 1,
+            open: 100.,
+            high: 110.,
+            low: 90.,
+            close: if i == 2 { 105. } else { 95. },
+            volume: 1.,
+        })
+        .collect();
+    let settings = Settings {
+        timeframe: Timeframe::MINUTE_1,
+        depth: 10,
+        cutoff: 3 * 60_000,
+    };
+    let id = InstrumentId::new(DataSource::Binance, "BTCUSDT");
+    let obs = indicator
+        .evaluate(&id, &bars, settings, Default::default())
+        .unwrap();
+    assert_eq!(obs.values[1], [Some(190.), Some(210.)]);
+    assert_eq!(obs.values[3], [Some(0.), Some(1.)]);
+    assert_eq!(obs.values[4], [Some(1.), Some(0.)]);
+    assert_eq!(obs.values[5], [Some(-5.), Some(5.)]);
 }
 
 #[test]
@@ -463,9 +560,11 @@ fn live_ten_stock_range_breakout() {
         depth: 120,
         cutoff: crate::service::now_ms(),
     };
-    let ids = markets(NSE_EXAMPLE).unwrap();
-    assert_eq!(ids.len(), 10);
-    let scan = scan_symbols(ids, BREAKOUT, settings);
+    let ids = crate::model::screener::universe::find("india-large-caps")
+        .unwrap()
+        .markets(source)[..10]
+        .to_vec();
+    let scan = scan_symbols(ids, breakout(), settings);
     println!("Cutoff {}", crate::format::iso8601(settings.cutoff));
     for (id, result) in &scan.rows {
         let row = result
@@ -500,13 +599,11 @@ fn live_ten_stock_range_breakout() {
             0.
         };
         assert_eq!(row.bar_open, current.open_time);
-        for (cell, expected) in
-            row.values
-                .iter()
-                .zip([current.close, high, low, direction, direction.abs()])
-        {
+        assert_near(Some(row.snapshot.close), current.close);
+        for (cell, expected) in row.values.iter().zip([high, low]) {
             assert_near(cell[1], expected);
         }
+        assert_near(row.values[3][1], direction);
         println!(
             "{} {} {:.2} {:.2} {:.2} {:+}",
             id.symbol,
@@ -517,4 +614,219 @@ fn live_ten_stock_range_breakout() {
             direction
         );
     }
+}
+
+#[test]
+fn a_market_that_stopped_trading_is_unavailable_not_matched() {
+    let indicator = Indicator::compile(breakout(), Default::default()).unwrap();
+    let id = InstrumentId::new(DataSource::Binance, "OLDUSDT");
+    let day = 86_400_000;
+    let bars: Vec<_> = (0..30)
+        .map(|i| Kline {
+            open_time: day * i,
+            close_time: day * (i + 1) - 1,
+            open: 1.,
+            high: 1.,
+            low: 1.,
+            close: 1.,
+            volume: 1.,
+        })
+        .collect();
+    let mut settings = Settings {
+        timeframe: Timeframe::DAY_1,
+        depth: 60,
+        cutoff: day * 33,
+    };
+    assert!(
+        indicator
+            .evaluate(&id, &bars, settings, Default::default())
+            .is_ok()
+    );
+    settings.cutoff = day * 40;
+    let err = indicator
+        .evaluate(&id, &bars, settings, Default::default())
+        .unwrap_err();
+    assert!(err.starts_with("No new bars since 1970-01-30"), "{err}");
+}
+
+/// Runs every ready-made screen over `ids`, printing each screen's matches. Returns, per screen,
+/// how many symbols could not be screened.
+fn run_every_preset(ids: &[InstrumentId]) -> Vec<(&'static str, usize)> {
+    let mut failed = Vec::new();
+    for preset in &crate::model::screener::preset::ALL {
+        let settings = Settings {
+            timeframe: preset.timeframe,
+            depth: preset.depth,
+            cutoff: crate::service::now_ms(),
+        };
+        let scan = scan_symbols(ids.to_vec(), preset.source, settings);
+        let titles: Vec<_> = scan
+            .indicator
+            .columns
+            .iter()
+            .map(|c| c.title.clone())
+            .collect();
+        let filters = (preset.filters)();
+        let mut matches = Vec::new();
+        let mut failures = 0;
+        for (id, row) in &scan.rows {
+            let row = match row {
+                Ok(row) => row,
+                Err(err) => {
+                    println!("  {} unavailable: {err}", id.symbol);
+                    failures += 1;
+                    continue;
+                }
+            };
+            assert!(row.snapshot.close > 0.0, "{}", id.symbol);
+            let lookup = |t: &str| titles.iter().position(|c| c == t).map(|i| row.values[i]);
+            if crate::model::screener::filter::evaluate(&filters, &lookup) == Some(true) {
+                let shown: Vec<String> = titles
+                    .iter()
+                    .zip(&row.values)
+                    .take(3)
+                    .filter_map(|(t, v)| {
+                        v[1].map(|v| {
+                            format!("{t} {}", crate::model::screener::snapshot::value_text(v))
+                        })
+                    })
+                    .collect();
+                matches.push(format!("{} ({})", id.symbol, shown.join(", ")));
+            }
+        }
+        println!(
+            "{:<20} {:>2} rows {:>2} failed {:>2} matches",
+            preset.name,
+            scan.rows.len(),
+            failures,
+            matches.len()
+        );
+        for m in &matches {
+            println!("    {m}");
+        }
+        assert_eq!(scan.rows.len(), ids.len());
+        failed.push((preset.id, failures));
+    }
+    failed
+}
+
+#[test]
+#[ignore = "needs network access to Binance's public market data"]
+fn live_crypto_majors_run_every_preset() {
+    let universe = crate::model::screener::universe::find("crypto-majors").unwrap();
+    for (preset, failures) in run_every_preset(&universe.markets(DataSource::Binance)) {
+        assert_eq!(failures, 0, "{preset}");
+    }
+}
+
+/// Every ready-made screen over the India large caps.
+#[test]
+#[ignore = "needs an Indian market-data token: see docs/pine-screener.md"]
+fn live_india_large_caps_run_every_preset() {
+    let source = live_provider();
+    let universe = crate::model::screener::universe::find("india-large-caps").unwrap();
+    for (preset, failures) in run_every_preset(&universe.markets(source)) {
+        assert_eq!(failures, 0, "{preset}");
+    }
+}
+
+/// Every Pine indicator in `FAKINGVIEW_SCREEN_SCRIPTS` (a folder of `.pine` files, such as the
+/// app's script library) over the India large caps, listing which of each script's conditions
+/// hold on the latest closed daily bar.
+#[test]
+#[ignore = "needs an Indian market-data token and FAKINGVIEW_SCREEN_SCRIPTS"]
+fn live_india_large_caps_run_saved_scripts() {
+    let source = live_provider();
+    let universe = crate::model::screener::universe::find("india-large-caps").unwrap();
+    let ids = universe.markets(source);
+    let folder = std::env::var("FAKINGVIEW_SCREEN_SCRIPTS").expect("Set FAKINGVIEW_SCREEN_SCRIPTS");
+    let mut paths: Vec<_> = std::fs::read_dir(folder)
+        .expect("a readable script folder")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "pine"))
+        .collect();
+    paths.sort();
+    for path in paths {
+        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let indicator = match Indicator::compile(&text, Default::default()) {
+            Ok(indicator) => indicator,
+            Err(err) => {
+                println!("{name:<24} not screenable: {err}");
+                continue;
+            }
+        };
+        let settings = Settings {
+            timeframe: crate::model::Timeframe::DAY_1,
+            depth: 300,
+            cutoff: crate::service::now_ms(),
+        };
+        let columns = indicator.columns.clone();
+        let mut scan = Scan::new(indicator, settings, ids.clone());
+        let ctx = eframe::egui::Context::default();
+        let start = Instant::now();
+        while scan.busy() {
+            scan.poll(&ctx);
+            assert!(
+                start.elapsed() < Duration::from_secs(300),
+                "{name} timed out"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let mut failures = Vec::new();
+        let mut holding: Vec<(String, Vec<String>)> = columns
+            .iter()
+            .filter(|c| c.kind.is_boolean())
+            .map(|c| (c.title.clone(), Vec::new()))
+            .collect();
+        for (id, row) in &scan.rows {
+            let row = match row {
+                Ok(row) => row,
+                Err(err) => {
+                    failures.push(format!("{}: {err}", id.symbol));
+                    continue;
+                }
+            };
+            for (column, value) in columns.iter().zip(&row.values) {
+                if column.kind.is_boolean()
+                    && value[1].is_some_and(|v| v != 0.0)
+                    && let Some((_, symbols)) = holding.iter_mut().find(|(t, _)| *t == column.title)
+                {
+                    symbols.push(id.symbol.trim_start_matches("NSE:").to_owned());
+                }
+            }
+        }
+        println!(
+            "{name:<24} {} outputs, {} rows, {} failed",
+            columns.len(),
+            scan.rows.len(),
+            failures.len()
+        );
+        for failure in failures.iter().take(3) {
+            println!("    unavailable {failure}");
+        }
+        for (title, symbols) in holding.iter().filter(|(_, s)| !s.is_empty()) {
+            println!("    {title}: {}", symbols.join(" "));
+        }
+    }
+}
+
+#[test]
+fn drawing_options_and_shifted_plots_do_not_stop_a_screen_but_other_timeframes_do() {
+    let drawing = "//@version=6\nindicator(\"Z\", overlay = true, explicit_plot_zorder = true)\nplot(close, \"Close\", linestyle = plot.linestyle_dashed)\n";
+    let indicator = Indicator::compile(drawing, Default::default()).expect("screenable");
+    assert_eq!(indicator.columns[0].title, "Close");
+
+    let other_timeframe =
+        "//@version=6\nindicator(\"Z\", timeframe = \"W\")\nplot(close, \"Close\")\n";
+    let Err(err) = Indicator::compile(other_timeframe, Default::default()) else {
+        panic!("an ignored timeframe changes values");
+    };
+    assert!(err.contains("timeframe"), "{err}");
+
+    // A shifted plot is drawn away from the bar that computed it: it is left out, the rest stay.
+    let shifted = "//@version=6\nindicator(\"Z\")\nplot(close, \"Ahead\", offset = 26)\nplot(close, \"Behind\", color.red, 1, plot.style_line, false, 0, -26)\nplot(close, \"Close\", offset = 0)\n";
+    let indicator = Indicator::compile(shifted, Default::default()).expect("screenable");
+    let titles: Vec<_> = indicator.columns.iter().map(|c| c.title.as_str()).collect();
+    assert_eq!(titles, ["Close"]);
 }

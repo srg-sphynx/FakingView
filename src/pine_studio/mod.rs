@@ -19,7 +19,6 @@ mod open_script;
 mod preview;
 pub mod profiler;
 mod rail;
-pub(crate) mod screener;
 mod sheets;
 pub mod theme_preview;
 mod workspace;
@@ -161,7 +160,9 @@ pub struct PineStudio {
     saved_prefs: LayoutPrefs,
     /// The popup under the bar's script button.
     picker: Picker,
-    screener: screener::Screener,
+    /// The screener shows in place of the editor and preview.
+    screening: bool,
+    screener: crate::ui::screener::ScreenerPage,
     pub(crate) open: Option<OpenScript>,
     pub(crate) sheet: Option<Sheet>,
     /// "Save changes?" over a tab close or a quit, while it waits for an answer.
@@ -220,7 +221,8 @@ impl PineStudio {
             saved_prefs: prefs.clone(),
             prefs,
             picker: Picker::default(),
-            screener: Default::default(),
+            screening: false,
+            screener: crate::ui::screener::ScreenerPage::for_studio(),
             open: None,
             sheet: None,
             exit_prompt: None,

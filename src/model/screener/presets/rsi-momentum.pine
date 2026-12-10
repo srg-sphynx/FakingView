@@ -1,0 +1,8 @@
+//@version=6
+indicator("RSI momentum")
+length = input.int(14, "RSI length", minval = 2)
+level = input.float(60, "Momentum level", minval = 1, maxval = 99)
+rsi = ta.rsi(close, length)
+plot(rsi, "RSI")
+plot(ta.change(rsi, 5), "RSI change 5")
+alertcondition(ta.crossover(rsi, level), "Crossed above level")

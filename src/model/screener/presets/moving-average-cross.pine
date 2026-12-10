@@ -1,0 +1,11 @@
+//@version=6
+indicator("Moving average cross", overlay = true)
+fastLength = input.int(50, "Fast EMA", minval = 1)
+slowLength = input.int(200, "Slow EMA", minval = 2)
+fast = ta.ema(close, fastLength)
+slow = ta.ema(close, slowLength)
+plot(fast, "Fast EMA")
+plot(slow, "Slow EMA")
+plot((fast / slow - 1) * 100, "Spread %")
+alertcondition(ta.crossover(fast, slow), "Golden cross")
+alertcondition(ta.crossunder(fast, slow), "Death cross")

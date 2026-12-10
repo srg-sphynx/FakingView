@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0-rc.1 — 2026-12-10
+
+- Rebuilt the Pine Screener. Pick a list, an indicator and a timeframe from one bar, scan, and filter and rank the results in memory, as on TradingView.
+- Eight ready-made screens for breakouts and momentum: Breakout score, Range breakout, Volume breakout, Near 52-week high, Volatility squeeze, Stage 2 uptrend, Fresh golden cross and RSI momentum.
+- Built-in lists of Indian large and mid caps, US mega caps and crypto majors (Binance, no account needed), next to your watchlists and a custom list.
+- Filters as pills, with crossings, ranges, channels and true/false conditions on plots, shapes, arrows and alert conditions. Every row shows price, change, volume, relative volume and a trend line, and marks new matches.
+- Export results as CSV. The screener remembers its last screen.
+- Markets with no new bars are reported as unavailable instead of being screened on stale data.
+- Another screen or a rescan over the same list within five minutes reuses the bars already fetched, so a 50-stock Indian scan runs at once the second time.
+- Indicators that set drawing-only options such as `explicit_plot_zorder` can be screened; outputs shifted with `offset` are left out of the columns.
+- The historical cutoff date of the previous screener is gone: a scan always reads up to the moment it starts.
+- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659, and `serde` past its yanked release.
+
 ## 0.3.0 — 2026-12-06
 
 - Open Screener from the top tab bar in any workspace. Search by company or ticker, add multiple stocks, and open results in chart tabs. Select a saved or bundled indicator, edit its inputs, and set plot or alert filters before scanning.

@@ -10,7 +10,7 @@ prediction market, a CoinMarketCap index or a view of the user's portfolios. It 
   add from Chart mode;
 - the toolbar's Compare button: **Compare** mode (below);
 - a watchlist's plus: **Watchlist** mode (below);
-- **Screener → Search by company or ticker** or ⌘K in the Screener tab: **Screener** mode shows stock matches, marks stocks already in the screen, and stays open for multiple selections.
+- **Screener → Add symbol** (also in its list menu) or ⌘K in the Screener tab: **Screener** mode shows stock matches, marks stocks already in the screen, and stays open for multiple selections.
 
 The workspace side (`src/workspace/chart/symbol_picker.rs`) opens it, keeps the highlighted market
 priced, feeds it the watchlists and portfolios while their tabs show, and applies a pick. The
