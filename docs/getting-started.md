@@ -20,10 +20,17 @@ No Rust toolchain is needed to use a downloaded `.app`.
 
 4. Open the DMG, drag `FakingView.app` into Applications, then eject the disk image. For ZIP
    downloads, extract the archive and move the app into Applications.
-5. Open the app. This build has no Developer ID signature or notarization, so macOS can present
-   a security notice. Use macOS's normal Privacy & Security review only after checking the source
-   and checksum. No command to disable Gatekeeper or remove security protections is required by
-   this guide.
+5. Open the app. This build has no Developer ID signature or notarization, so the first time
+   macOS says it could not verify FakingView. After checking the source and checksum:
+   1. Click **Done** (not **Move to Trash**).
+   2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click
+      **Open Anyway** next to the FakingView message. It appears for about an hour after the
+      attempt.
+   3. Confirm with **Open Anyway** and your password or Touch ID. Later launches open normally.
+
+   No command to disable Gatekeeper or remove security protections is required by this guide.
+   If macOS instead says the app "is damaged and can't be opened", the download is incomplete
+   or the bundle was changed after it was built: download it again and compare the checksum.
 
 The app opens a new-tab workspace. **⌘,** opens Settings; **⌘K** opens symbol search. The Settings
 sidebar includes Kite Connect, appearance, Pine Studio, alerts, network and other integrations.

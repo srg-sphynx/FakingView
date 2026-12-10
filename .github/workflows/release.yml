@@ -107,6 +107,7 @@ jobs:
           cp docs/app-specs.md target/FakingView.app/Contents/Resources/App-Specs.md
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' target/FakingView.app/Contents/Info.plist | grep -Fx local.fakingview.desktop
           file target/FakingView.app/Contents/MacOS/FakingView | grep -F arm64
+          ./tools/seal-app.sh target/FakingView.app
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent target/FakingView.app "dist/FakingView-${RELEASE_TAG}-macos-arm64.zip"
           ./tools/make-dmg.sh target/FakingView.app "dist/FakingView-${RELEASE_TAG}-macos-arm64.dmg"
