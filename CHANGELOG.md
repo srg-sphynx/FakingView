@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0-rc.1 — 2026-12-10
+## 0.4.0 — 2026-12-10
 
 - Rebuilt the Pine Screener. Pick a list, an indicator and a timeframe from one bar, scan, and filter and rank the results in memory, as on TradingView.
 - Eight ready-made screens for breakouts and momentum: Breakout score, Range breakout, Volume breakout, Near 52-week high, Volatility squeeze, Stage 2 uptrend, Fresh golden cross and RSI momentum.

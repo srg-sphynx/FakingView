@@ -15,7 +15,7 @@ No Rust toolchain is needed to use a downloaded `.app`.
    against the release before opening it:
 
    ```sh
-   shasum -a 256 /path/to/FakingView-v0.3.0-macos-arm64.dmg
+   shasum -a 256 /path/to/FakingView-v0.4.0-macos-arm64.dmg
    ```
 
 4. Open the DMG, drag `FakingView.app` into Applications, then eject the disk image. For ZIP
