@@ -157,5 +157,7 @@ else
     if [ -n "$icloud" ]; then
         echo "Built with the iCloud bridge but unsigned: iCloud Sync will report that it is unavailable" >&2
     fi
-    echo "Built $app unsigned; background alerts use the foreground fallback"
+    ./tools/seal-app.sh "$app" >/dev/null
+    echo "Built $app unsigned (ad-hoc sealed); background alerts use the foreground fallback"
+    echo "Run tools/seal-app.sh again after adding files to the bundle"
 fi

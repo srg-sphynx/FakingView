@@ -18,8 +18,11 @@ to historical or streaming market data.
 | `FakingView-v0.1.0-beta.1-source.tar.gz` | Complete corresponding source of the release commit, including build scripts, documentation and licenses |
 | `SHA256SUMS.txt` | SHA-256 checksums of both archives |
 
-The package is a manual-install, unsigned/non-notarized build. The Rust linker's ad-hoc
-signature is not Developer ID signing or Apple notarization. Background alerts use the
+The package is a manual-install, unsigned/non-notarized build. `tools/seal-app.sh` gives the
+finished bundle an ad-hoc signature over its resources and alert helper; run it after the last file
+is copied into the bundle. Without it a downloaded copy is "damaged" to Gatekeeper and cannot be
+opened, and `tools/make-dmg.sh` refuses it. The ad-hoc signature is not Developer ID signing or
+Apple notarization. Background alerts use the
 foreground fallback. The release adds no live Kite orders or INR portfolio/paper accounting.
 
 ## Prepare a version
@@ -60,6 +63,7 @@ licenses=target/FakingView.app/Contents/Resources/Licenses
 cp LICENSE.md "$licenses/GPL-3.0.txt"
 cp THIRD_PARTY_NOTICES.md "$licenses/THIRD_PARTY_NOTICES.md"
 cp docs/getting-started.md target/FakingView.app/Contents/Resources/Getting-Started.md
+./tools/seal-app.sh target/FakingView.app
 mkdir -p dist
 ./tools/make-dmg.sh target/FakingView.app "dist/FakingView-$tag-macos-arm64.dmg"
 ditto -c -k --sequesterRsrc --keepParent target/FakingView.app "dist/FakingView-$tag-macos-arm64.zip"

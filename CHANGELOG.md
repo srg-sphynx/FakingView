@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.4.0-rc.1 — 2026-12-10
+## 0.4.0 — 2026-12-10
 
+- The macOS app is now sealed with a complete ad-hoc signature. The 0.4.0-rc.1 and earlier downloads showed as "damaged" on other Macs; 0.4.0 shows the usual unverified-developer prompt, which **System Settings → Privacy & Security → Open Anyway** allows.
 - Rebuilt the Pine Screener. Pick a list, an indicator and a timeframe from one bar, scan, and filter and rank the results in memory, as on TradingView.
 - Eight ready-made screens for breakouts and momentum: Breakout score, Range breakout, Volume breakout, Near 52-week high, Volatility squeeze, Stage 2 uptrend, Fresh golden cross and RSI momentum.
 - Built-in lists of Indian large and mid caps, US mega caps and crypto majors (Binance, no account needed), next to your watchlists and a custom list.
