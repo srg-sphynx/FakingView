@@ -11,6 +11,7 @@
 - Another screen or a rescan over the same list within five minutes reuses the bars already fetched, so a 50-stock Indian scan runs at once the second time.
 - Indicators that set drawing-only options such as `explicit_plot_zorder` can be screened; outputs shifted with `offset` are left out of the columns.
 - The historical cutoff date of the previous screener is gone: a scan always reads up to the moment it starts.
+- Updated `serde_json` to 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659, and `serde` past its yanked release.
 
 ## 0.3.0 — 2026-12-06
 
